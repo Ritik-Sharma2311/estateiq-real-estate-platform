@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "estateiq-common"
+version = "1.0.0"
+description = "Shared infrastructure primitives for EstateIQ services"
+requires-python = ">=3.12"
+
+[tool.setuptools]
+packages = ["estateiq_common"]
