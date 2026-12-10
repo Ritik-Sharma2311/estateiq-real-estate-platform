@@ -1,0 +1,8 @@
+# Tooling for running the backend test-suite and linters locally and in CI.
+# Install after the service requirements and the shared library:
+#   pip install -e libs/common -r services/<svc>/requirements.txt -r requirements-dev.txt
+pytest==9.2.0
+pytest-asyncio==1.5.0
+asgi-lifespan==2.1.0
+moto[s3]==5.2.7
+ruff==0.17.7

@@ -1,0 +1,12 @@
+line-length = 120
+target-version = "py312"
+extend-exclude = [".venv", "frontend", "**/alembic/versions"]
+
+[lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC", "S101"]
+ignore = ["B008", "E501"]  # B008: FastAPI Depends() in defaults; E501: the formatter owns line length
+
+[lint.per-file-ignores]
+"scripts/**" = ["S101"]
+"**/alembic/env.py" = ["E402"]
+"**/tests/**" = ["S101", "B", "ASYNC109"]

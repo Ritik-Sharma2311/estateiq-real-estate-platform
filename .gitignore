@@ -1,0 +1,34 @@
+# secrets and local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# local runtime state
+.run/
+media/
+*.log
+
+# node / frontend build output
+node_modules/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+frontend/.vite/
+coverage/
+
+# editors / OS
+.idea/
+.vscode/
+.DS_Store
