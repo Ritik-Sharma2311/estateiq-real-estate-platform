@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: estateiq
+          POSTGRES_PASSWORD: estateiq
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U estateiq" --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      TEST_DB_ADMIN_URL: postgresql://estateiq:estateiq@localhost:5432/postgres
+      NATS_TEST_URL: nats://localhost:4222
+      JWT_SECRET: ci-only-secret-not-used-anywhere-else
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Start NATS with JetStream
+        run: |
+          docker run -d --name nats-js -p 4222:4222 -p 8222:8222 nats:2.10-alpine -js -m 8222
+          for i in $(seq 1 30); do curl -fs http://localhost:8222/healthz && break || sleep 1; done
+      - name: Install
+        run: |
+          pip install -e libs/common -r requirements-dev.txt
+          for s in property user enquiry notification gateway; do pip install -r services/$s/requirements.txt; done
+      - name: Lint
+        run: ruff check . && ruff format --check .
+      - name: Tests
+        run: |
+          set -e
+          for d in libs/common services/property services/user services/enquiry services/notification services/gateway; do
+            echo "== $d"; (cd $d && python -m pytest -q)
+          done
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate compose file
+        run: |
+          cp .env.example .env
+          docker compose config -q
+      - name: Build images
+        run: docker compose build
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Python dependency audit
+        run: |
+          pip install pip-audit
+          for s in property user enquiry notification gateway; do pip-audit -r services/$s/requirements.txt; done
+      - name: npm audit (production dependencies)
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high
