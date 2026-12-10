@@ -1,0 +1,164 @@
+import { expect, test } from "@playwright/test";
+import { DEMO_PASSWORD, login, register, uniqueEmail } from "./helpers";
+
+test.describe("public visitor", () => {
+  test("1. browses listings and narrows them with filters", async ({ page }) => {
+    await page.goto("/properties");
+    const heading = page.locator("#results-h");
+    await expect(heading).toContainText(/\d+ homes? found/);
+    const before = Number((await heading.innerText()).match(/\d+/)![0]);
+    expect(before).toBeGreaterThan(20);
+
+    await page.getByRole("button", { name: "3", exact: true }).first().click();
+    await expect(page).toHaveURL(/bedrooms/);
+    await expect(async () => {
+      const after = Number((await heading.innerText()).match(/\d+/)![0]);
+      expect(after).toBeLessThan(before);
+      expect(after).toBeGreaterThan(0);
+    }).toPass();
+  });
+
+  test("2. runs a natural-language Smart Search", async ({ page }) => {
+    await page.goto("/");
+    await page.getByLabel("Describe your ideal home").fill("2 BHK for rent in Dwarka under 40k");
+    await page.getByRole("search", { name: "Smart search" }).getByRole("button").click();
+    await expect(page).toHaveURL(/\/properties\?/);
+    await expect(page).toHaveURL(/listing_type=RENT/);
+    await expect(page.locator("#results-h")).toContainText(/found/);
+  });
+
+  test("3. opens a property and sees its details, gallery and location", async ({ page }) => {
+    await page.goto("/properties");
+    const first = page.getByTestId("results").getByRole("link").first();
+    await first.click();
+    await expect(page).toHaveURL(/\/properties\/[0-9a-f-]{36}/);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "About this home", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Location", exact: true })).toBeVisible();
+    await expect(page.getByRole("img").first()).toBeVisible();
+  });
+
+  test("4. compares two properties side by side", async ({ page }) => {
+    await page.goto("/properties");
+    const buttons = page.getByRole("button", { name: /^Add .* to compare$/ });
+    await buttons.nth(0).click();
+    await buttons.nth(1).click();
+    await page.getByRole("link", { name: /compare/i }).first().click();
+    await expect(page).toHaveURL(/\/compare/);
+    await expect(page.getByRole("heading", { name: "Compare properties" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Remove .* from comparison/ })).toHaveCount(2);
+  });
+
+  test("5. is redirected to sign in when opening protected pages", async ({ page }) => {
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL(/\/login/);
+    await page.goto("/admin");
+    await expect(page).toHaveURL(/\/login/);
+  });
+});
+
+test.describe("consumer", () => {
+  test("6. registers, saves a favourite and sends an enquiry", async ({ page }) => {
+    await register(page);
+    await page.goto("/properties");
+    const card = page.getByTestId("results").getByRole("link").first();
+    const label = (await card.getAttribute("aria-label")) ?? "";
+    const title = label.replace(/,\s*₹.*$/, "");
+
+    await page.getByRole("button", { name: /^Save .* to favourites$/ }).first().click();
+    await expect(page.getByRole("button", { name: /^Remove .* from favourites$/ }).first()).toBeVisible();
+
+    await card.click();
+    await page.getByLabel("Message").fill("I would like to schedule a visit this weekend, please.");
+    await page.getByRole("button", { name: "Send enquiry" }).click();
+    await expect(page.getByText("Your enquiry is with the agent")).toBeVisible();
+
+    await page.goto("/dashboard/favorites");
+    await expect(page.getByText(title).first()).toBeVisible();
+    await page.goto("/dashboard/enquiries");
+    await expect(page.getByText(title).first()).toBeVisible();
+    await expect(page.getByText("Pending", { exact: true }).locator("visible=true").first()).toBeVisible();
+  });
+
+  test("7. cannot reach the admin console and can sign out", async ({ page }) => {
+    await login(page, "consumer1@estateiq.demo");
+    await expect(page).toHaveURL(/\/dashboard/);
+    await page.goto("/admin");
+    await expect(page).toHaveURL(/\/dashboard/);
+    await page.getByRole("button", { name: "Account menu" }).click();
+    await page.getByRole("menuitem", { name: /sign out/i }).click();
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL(/\/login/);
+  });
+
+  test("8. sees a clear error for wrong credentials", async ({ page }) => {
+    await page.goto("/login");
+    await page.getByLabel("Email").fill("consumer1@estateiq.demo");
+    await page.getByLabel("Password").fill("not-the-password");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page.getByRole("alert")).toContainText(/incorrect|invalid/i);
+  });
+});
+
+test.describe("admin console", () => {
+  test("9. creates a listing, changes its status and reviews usage analytics", async ({ page }) => {
+    await login(page, "admin@estateiq.demo");
+    await expect(page).toHaveURL(/\/admin/);
+    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+    await expect(page.getByText("Smart Search usage")).toBeVisible();
+    await expect(page.getByTestId("llm-usage")).toContainText("Tokens used");
+
+    await page.getByRole("navigation", { name: "Console" }).getByRole("link", { name: "Properties" }).click();
+    await page.getByRole("button", { name: "New listing" }).first().click();
+    const title = `E2E Residence ${Date.now()}`;
+    await page.getByLabel("Title").fill(title);
+    await page.getByLabel("Description").fill("A bright three bedroom apartment created by the automated end-to-end suite.");
+    await page.getByLabel("Price (₹)").fill("9500000");
+    await page.getByLabel("Area (sq ft)").fill("1400");
+    await page.getByLabel("Locality").selectOption({ index: 1 });
+    await page.getByLabel("Address").fill("Plot 12, Sector 21, Test Road");
+    await page.getByLabel("Latitude").fill("28.5");
+    await page.getByLabel("Longitude").fill("77.1");
+    await page.getByRole("dialog").getByLabel("Status", { exact: true }).selectOption("ACTIVE");
+    await page.getByRole("button", { name: "Create listing" }).click();
+    await expect(page.getByText(/Listing created/)).toBeVisible();
+
+    await page.getByLabel("Search listings").fill(title);
+    const row = page.getByTestId("property-row").filter({ hasText: title });
+    await expect(row).toHaveCount(1);
+    await row.getByRole("combobox").selectOption("UNDER_OFFER");
+    await expect(page.getByText("Listing status updated")).toBeVisible();
+
+    await row.getByRole("button", { name: `Delete ${title}` }).click();
+    await page.getByRole("button", { name: "Delete listing" }).click();
+    await expect(page.getByText("Listing deleted")).toBeVisible();
+    await expect(page.getByTestId("property-row").filter({ hasText: title })).toHaveCount(0);
+  });
+
+  test("10. an agent processes an enquiry and cannot see user management", async ({ page, request }) => {
+    // Arrange: a brand-new consumer sends an enquiry about one of agent1's listings.
+    const email = uniqueEmail("buyer");
+    const agent = await (await request.post("/api/v1/auth/login", { data: { email: "agent1@estateiq.demo", password: DEMO_PASSWORD } })).json();
+    const mine = await (await request.get("/api/v1/properties?manage=true&page_size=1", { headers: { Authorization: `Bearer ${agent.access_token}` } })).json();
+    const consumer = await (await request.post("/api/v1/auth/register", { data: { full_name: "Neha Kapoor", email, password: "Passw0rd!23" } })).json();
+    const created = await request.post("/api/v1/enquiries", {
+      headers: { Authorization: `Bearer ${consumer.access_token}` },
+      data: { property_id: mine.items[0].id, message: "Is this home still available for a viewing?", preferred_contact: "EMAIL" },
+    });
+    expect(created.ok()).toBeTruthy();
+
+    await login(page, "agent1@estateiq.demo");
+    await expect(page).toHaveURL(/\/admin/);
+    const nav = page.getByRole("navigation", { name: "Console" });
+    await expect(nav.getByRole("link", { name: "Users" })).toHaveCount(0);
+    await page.goto("/admin/users");
+    await expect(page).toHaveURL(/\/admin$/);
+
+    await nav.getByRole("link", { name: "Enquiries" }).click();
+    const row = page.getByTestId("enquiry-admin-row").filter({ hasText: email });
+    await expect(row).toContainText("Pending");
+    await row.getByRole("combobox").selectOption("CONTACTED");
+    await expect(page.getByText(/Enquiry updated/)).toBeVisible();
+    await expect(row).toContainText("Contacted");
+  });
+});
