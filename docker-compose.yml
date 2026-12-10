@@ -1,0 +1,231 @@
+# EstateIQ — full stack. `cp .env.example .env`, then `docker compose up --build`.
+name: estateiq
+
+x-service-env: &service-env
+  ENVIRONMENT: ${ENVIRONMENT:-development}
+  JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env (see .env.example)}
+  REDIS_URL: redis://redis:6379/0
+  NATS_URL: nats://nats:4222
+  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://localhost:5173}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+
+x-python-service: &python-service
+  restart: unless-stopped
+  networks: [backend]
+  depends_on: &infra-ready
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+    nats: { condition: service_healthy }
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-estateiq}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d estateiq_property"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [backend]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [backend]
+
+  nats:
+    image: nats:2.10-alpine
+    restart: unless-stopped
+    command: ["-js", "-sd", "/data", "-m", "8222"]
+    volumes: [natsdata:/data]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8222/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [backend]
+
+  minio:
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-estateiq}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env}
+    volumes: [miniodata:/data]
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [backend]
+
+  minio-setup:
+    image: minio/mc:latest
+    depends_on:
+      minio: { condition: service_healthy }
+    environment:
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-estateiq}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+    entrypoint: >
+      /bin/sh -c "mc alias set local http://minio:9000 $$S3_ACCESS_KEY $$S3_SECRET_KEY &&
+      mc mb --ignore-existing local/estateiq-media &&
+      mc anonymous set download local/estateiq-media"
+    networks: [backend]
+
+  property:
+    <<: *python-service
+    build: { context: ., dockerfile: docker/service.Dockerfile, args: { SERVICE: property } }
+    image: estateiq/property:dev
+    environment: &property-env
+      <<: *service-env
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-estateiq}:${POSTGRES_PASSWORD}@postgres:5432/estateiq_property
+      RUN_MIGRATIONS: "1"
+      SEED_ON_START: ${SEED_DEMO_DATA:-1}
+      STORAGE_BACKEND: s3
+      S3_ENDPOINT_URL: http://minio:9000
+      S3_BUCKET: estateiq-media
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-estateiq}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      S3_PUBLIC_BASE_URL: ${S3_PUBLIC_BASE_URL:-http://localhost:9000/estateiq-media}
+      XAI_API_KEY: ${XAI_API_KEY:-}
+      XAI_MODEL: ${XAI_MODEL:-grok-3-mini}
+    depends_on:
+      <<: *infra-ready
+      minio-setup: { condition: service_completed_successfully }
+
+  property-worker:
+    <<: *python-service
+    image: estateiq/property:dev
+    command: ["python", "-m", "app.worker"]
+    environment:
+      <<: *property-env
+      RUN_MIGRATIONS: "0"
+      SEED_ON_START: "0"
+    healthcheck: { disable: true }
+    depends_on:
+      property: { condition: service_healthy }
+
+  user:
+    <<: *python-service
+    build: { context: ., dockerfile: docker/service.Dockerfile, args: { SERVICE: user } }
+    image: estateiq/user:dev
+    environment: &user-env
+      <<: *service-env
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-estateiq}:${POSTGRES_PASSWORD}@postgres:5432/estateiq_user
+      RUN_MIGRATIONS: "1"
+      SEED_ON_START: ${SEED_DEMO_DATA:-1}
+
+  user-worker:
+    <<: *python-service
+    image: estateiq/user:dev
+    command: ["python", "-m", "app.worker"]
+    environment:
+      <<: *user-env
+      RUN_MIGRATIONS: "0"
+      SEED_ON_START: "0"
+    healthcheck: { disable: true }
+    depends_on:
+      user: { condition: service_healthy }
+
+  enquiry:
+    <<: *python-service
+    build: { context: ., dockerfile: docker/service.Dockerfile, args: { SERVICE: enquiry } }
+    image: estateiq/enquiry:dev
+    environment: &enquiry-env
+      <<: *service-env
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-estateiq}:${POSTGRES_PASSWORD}@postgres:5432/estateiq_enquiry
+      PROPERTY_SERVICE_URL: http://property:8000
+      RUN_MIGRATIONS: "1"
+      SEED_ON_START: ${SEED_DEMO_DATA:-1}
+    depends_on:
+      <<: *infra-ready
+      property: { condition: service_healthy }
+
+  enquiry-worker:
+    <<: *python-service
+    image: estateiq/enquiry:dev
+    command: ["python", "-m", "app.worker"]
+    environment:
+      <<: *enquiry-env
+      RUN_MIGRATIONS: "0"
+      SEED_ON_START: "0"
+    healthcheck: { disable: true }
+    depends_on:
+      enquiry: { condition: service_healthy }
+
+  notification:
+    <<: *python-service
+    build: { context: ., dockerfile: docker/service.Dockerfile, args: { SERVICE: notification } }
+    image: estateiq/notification:dev
+    environment: &notification-env
+      <<: *service-env
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-estateiq}:${POSTGRES_PASSWORD}@postgres:5432/estateiq_notification
+      RUN_MIGRATIONS: "1"
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-console}
+
+  notification-worker:
+    <<: *python-service
+    image: estateiq/notification:dev
+    command: ["python", "-m", "app.worker"]
+    environment:
+      <<: *notification-env
+      RUN_MIGRATIONS: "0"
+    healthcheck: { disable: true }
+    depends_on:
+      notification: { condition: service_healthy }
+
+  gateway:
+    <<: *python-service
+    build: { context: ., dockerfile: docker/service.Dockerfile, args: { SERVICE: gateway } }
+    image: estateiq/gateway:dev
+    environment:
+      <<: *service-env
+      PROPERTY_URL: http://property:8000
+      USER_URL: http://user:8000
+      ENQUIRY_URL: http://enquiry:8000
+      NOTIFICATION_URL: http://notification:8000
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-300}
+    ports:
+      - "8000:8000"
+    depends_on:
+      redis: { condition: service_healthy }
+      property: { condition: service_healthy }
+      user: { condition: service_healthy }
+      enquiry: { condition: service_healthy }
+      notification: { condition: service_healthy }
+
+  frontend:
+    build: { context: ./frontend }
+    image: estateiq/frontend:dev
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      gateway: { condition: service_healthy }
+    networks: [backend]
+
+networks:
+  backend:
+
+volumes:
+  pgdata:
+  redisdata:
+  natsdata:
+  miniodata:

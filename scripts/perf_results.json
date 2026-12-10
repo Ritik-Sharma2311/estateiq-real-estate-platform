@@ -1,0 +1,159 @@
+{
+  "meta": {
+    "heap": 149012480,
+    "indexes": {
+      "idx_properties_locality_price": 9961472,
+      "idx_properties_listing_status": 1441792,
+      "idx_properties_bedrooms_price": 6332416,
+      "idx_properties_location": 14589952,
+      "idx_properties_search_vector": 16138240,
+      "idx_properties_active_newest": 5029888,
+      "idx_properties_active_price": 6144000,
+      "idx_properties_agent": 1474560,
+      "ix_properties_created": 4513792
+    },
+    "pg": "16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+    "postgis": "3.4.2",
+    "rows": 200000,
+    "active": 123538,
+    "runs": 7,
+    "cpus": 4,
+    "os": "Linux 6.18.44-fc-v1478",
+    "date": "2026-12-10"
+  },
+  "before": {
+    "locality_price": {
+      "median_ms": 42.955,
+      "min_ms": 40.204,
+      "plan": [
+        "Seq Scan"
+      ],
+      "buffers": 18268
+    },
+    "bedrooms_price": {
+      "median_ms": 40.047,
+      "min_ms": 38.27,
+      "plan": [
+        "Seq Scan"
+      ],
+      "buffers": 18268
+    },
+    "newest": {
+      "median_ms": 38.401,
+      "min_ms": 36.893,
+      "plan": [
+        "Seq Scan"
+      ],
+      "buffers": 18272
+    },
+    "fulltext": {
+      "median_ms": 32.278,
+      "min_ms": 30.367,
+      "plan": [
+        "Seq Scan"
+      ],
+      "buffers": 18182
+    },
+    "nearby": {
+      "median_ms": 81.224,
+      "min_ms": 77.608,
+      "plan": [
+        "Seq Scan"
+      ],
+      "buffers": 19044
+    },
+    "agent": {
+      "median_ms": 0.622,
+      "min_ms": 0.546,
+      "plan": [
+        "Seq Scan"
+      ],
+      "buffers": 196
+    },
+    "offset_deep": {
+      "median_ms": 324.197,
+      "min_ms": 316.464,
+      "plan": [
+        "Seq Scan"
+      ],
+      "buffers": 18182
+    },
+    "keyset_deep": {
+      "median_ms": 39.557,
+      "min_ms": 38.194,
+      "plan": [
+        "Seq Scan"
+      ],
+      "buffers": 18210
+    }
+  },
+  "after": {
+    "locality_price": {
+      "median_ms": 0.048,
+      "min_ms": 0.04,
+      "plan": [
+        "Index Scan on idx_properties_locality_price"
+      ],
+      "buffers": 37
+    },
+    "bedrooms_price": {
+      "median_ms": 0.036,
+      "min_ms": 0.034,
+      "plan": [
+        "Index Scan on idx_properties_bedrooms_price"
+      ],
+      "buffers": 67
+    },
+    "newest": {
+      "median_ms": 0.012,
+      "min_ms": 0.012,
+      "plan": [
+        "Index Scan on idx_properties_active_newest"
+      ],
+      "buffers": 23
+    },
+    "fulltext": {
+      "median_ms": 0.629,
+      "min_ms": 0.59,
+      "plan": [
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan on idx_properties_search_vector"
+      ],
+      "buffers": 333
+    },
+    "nearby": {
+      "median_ms": 16.738,
+      "min_ms": 14.725,
+      "plan": [
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan on idx_properties_location",
+        "Bitmap Index Scan on idx_properties_listing_status"
+      ],
+      "buffers": 3648
+    },
+    "agent": {
+      "median_ms": 0.022,
+      "min_ms": 0.019,
+      "plan": [
+        "Index Scan on idx_properties_agent"
+      ],
+      "buffers": 53
+    },
+    "offset_deep": {
+      "median_ms": 310.505,
+      "min_ms": 307.234,
+      "plan": [
+        "Seq Scan"
+      ],
+      "buffers": 18182
+    },
+    "keyset_deep": {
+      "median_ms": 0.02,
+      "min_ms": 0.016,
+      "plan": [
+        "Index Scan on idx_properties_active_price"
+      ],
+      "buffers": 23
+    }
+  }
+}
