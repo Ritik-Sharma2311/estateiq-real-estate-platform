@@ -48,7 +48,6 @@ services:
   dockerfilePath: ./docker/service.Dockerfile
   dockerContext: .
   plan: starter
-  healthCheckPath: /health/live
   envVars:
   - &id003
     key: SERVICE
@@ -94,7 +93,6 @@ services:
   dockerfilePath: ./docker/service.Dockerfile
   dockerContext: .
   plan: starter
-  healthCheckPath: /health/live
   envVars:
   - &id009
     key: SERVICE
@@ -124,7 +122,6 @@ services:
   dockerfilePath: ./docker/service.Dockerfile
   dockerContext: .
   plan: starter
-  healthCheckPath: /health/live
   envVars:
   - &id013
     key: SERVICE
@@ -160,7 +157,6 @@ services:
   dockerfilePath: ./docker/service.Dockerfile
   dockerContext: .
   plan: starter
-  healthCheckPath: /health/live
   envVars:
   - &id018
     key: SERVICE
