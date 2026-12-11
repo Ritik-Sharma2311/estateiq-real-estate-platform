@@ -28,7 +28,7 @@ export const PropertyCard = memo(function PropertyCard({ property: p, isFavorite
       id={`property-${p.id}`}
       onMouseEnter={() => onHover?.(p.id)}
       onMouseLeave={() => onHover?.(null)}
-      className={cn("group relative overflow-hidden rounded-xl border bg-card shadow-card transition-shadow hover:shadow-lg", highlighted && "ring-2 ring-accent")}
+      className={cn("group relative overflow-hidden rounded-lg border bg-card transition-shadow hover:shadow-md", highlighted && "ring-2 ring-accent")}
     >
       <Link to={`/properties/${p.id}`} className="block" aria-label={`${p.title}, ${formatPrice(p.price, p.listing_type)}`}>
         <div className="relative aspect-[4/3] overflow-hidden bg-muted">
@@ -42,13 +42,12 @@ export const PropertyCard = memo(function PropertyCard({ property: p, isFavorite
             className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
           <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-            <Badge variant="primary">{p.listing_type === "SALE" ? "For sale" : "For rent"}</Badge>
-            {p.is_demo && <Badge variant="accent">Demo listing</Badge>}
+            <span className="rounded bg-white/95 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-foreground">{p.listing_type === "SALE" ? "For sale" : "For rent"}</span>
             {p.status !== "ACTIVE" && <Badge variant={unavailable ? "danger" : "warning"}>{titleCase(p.status)}</Badge>}
           </div>
         </div>
         <div className="space-y-2 p-4">
-          <p className="font-serif text-xl font-semibold">{formatPrice(p.price, p.listing_type)}</p>
+          <p className="text-xl font-bold tracking-tight">{formatPrice(p.price, p.listing_type)}</p>
           <h3 className="line-clamp-1 text-sm font-medium">{p.title}</h3>
           <p className="flex items-center gap-1 text-sm text-muted-foreground">
             <MapPin className="size-3.5" aria-hidden="true" /> {p.locality.name}

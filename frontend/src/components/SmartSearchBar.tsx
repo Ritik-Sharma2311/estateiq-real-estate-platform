@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { Loader2, Search, Sparkles } from "lucide-react";
+import { Loader2, Search } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -46,13 +46,12 @@ export function SmartSearchBar({ initial = "", compact = false }: { initial?: st
   return (
     <form onSubmit={submit} role="search" aria-label="Smart search" className="flex w-full gap-2">
       <div className="relative flex-1">
-        <Sparkles className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-accent" aria-hidden="true" />
         <Input
           value={text}
           onChange={(e) => setText(e.target.value)}
           aria-label="Describe your ideal home"
           placeholder="Try “3 BHK apartment in Gurugram under 2 crore”"
-          className={compact ? "pl-9" : "h-12 pl-9 text-base"}
+          className={compact ? "" : "h-12 text-base"}
           maxLength={300}
         />
       </div>

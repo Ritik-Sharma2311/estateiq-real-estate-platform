@@ -76,7 +76,7 @@ export function FilterPanel({ value, onChange, onReset }: { value: Filters; onCh
       }}
     >
       <div className="flex items-center justify-between">
-        <h2 className="font-serif text-lg font-semibold">Filters</h2>
+        <h2 className="text-lg font-semibold">Filters</h2>
         <Button type="button" variant="ghost" size="sm" onClick={onReset}>
           <RotateCcw /> Reset
         </Button>

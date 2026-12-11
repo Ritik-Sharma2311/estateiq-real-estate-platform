@@ -40,7 +40,7 @@ export function Overview() {
       <div className="grid gap-4 sm:grid-cols-3">
         {cards.map(({ label, value, icon: Icon, to }) => (
           <Link key={label} to={to} className="rounded-xl border bg-card p-5 shadow-card transition hover:border-primary">
-            <Icon className="mb-3 size-5 text-primary" /><p className="font-serif text-3xl font-bold">{value}</p><p className="text-sm text-muted-foreground">{label}</p>
+            <Icon className="mb-3 size-5 text-primary" /><p className="text-3xl font-bold">{value}</p><p className="text-sm text-muted-foreground">{label}</p>
           </Link>
         ))}
       </div>

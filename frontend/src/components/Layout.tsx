@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Bell, Building2, LayoutDashboard, LogOut, Menu, ShieldCheck, X } from "lucide-react";
+import { ArrowLeftRight, Bell, LayoutDashboard, LogOut, Menu, ShieldCheck, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -10,11 +10,8 @@ import { useCompare } from "@/stores/compare";
 
 function Logo() {
   return (
-    <Link to="/" className="flex items-center gap-2 font-serif text-xl font-bold text-primary" aria-label="EstateIQ home">
-      <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground">
-        <Building2 className="size-4" />
-      </span>
-      EstateIQ
+    <Link to="/" className="text-xl font-extrabold tracking-tight text-primary" aria-label="EstateIQ home">
+      Estate<span className="text-accent">IQ</span>
     </Link>
   );
 }
@@ -124,7 +121,7 @@ function Footer() {
     <footer className="mt-20 border-t bg-primary text-primary-foreground">
       <div className="container grid gap-10 py-12 md:grid-cols-4">
         <div className="space-y-3 md:col-span-2">
-          <p className="font-serif text-2xl font-bold">EstateIQ</p>
+          <p className="text-2xl font-bold">EstateIQ</p>
           <p className="max-w-sm text-sm text-primary-foreground/75">Discover, compare and enquire about homes across Delhi NCR. All listings in this demonstration are fictional sample data.</p>
         </div>
         <nav aria-label="Explore" className="space-y-2 text-sm">

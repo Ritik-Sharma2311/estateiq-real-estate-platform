@@ -15,7 +15,7 @@ function Column({ status }: { status: ListingStatus }) {
   });
   return (
     <section aria-labelledby={`col-${status}`} className="w-72 shrink-0 rounded-xl border bg-secondary/50 p-3">
-      <div className="mb-3 flex items-center justify-between"><h2 id={`col-${status}`} className="font-serif text-base font-semibold">{titleCase(status)}</h2><Badge variant="outline">{data?.total ?? "…"}</Badge></div>
+      <div className="mb-3 flex items-center justify-between"><h2 id={`col-${status}`} className="text-base font-semibold">{titleCase(status)}</h2><Badge variant="outline">{data?.total ?? "…"}</Badge></div>
       {isLoading ? <ListSkeleton rows={2} /> : error ? <ErrorState error={error} onRetry={() => refetch()} /> : data?.items.length === 0 ? <p className="py-6 text-center text-xs text-muted-foreground">No listings</p> : (
         <ul className="space-y-2">{data?.items.map((p) => (
           <li key={p.id} className="rounded-lg border bg-card p-3 shadow-sm">

@@ -15,7 +15,7 @@ export function AdminLayout() {
   return (
     <div className="container grid gap-8 py-8 lg:grid-cols-[220px_1fr]">
       <aside>
-        <p className="mb-1 hidden font-serif text-lg font-semibold lg:block">{user.role === "ADMIN" ? "Admin console" : "Agent console"}</p>
+        <p className="mb-1 hidden text-lg font-semibold lg:block">{user.role === "ADMIN" ? "Admin console" : "Agent console"}</p>
         <p className="mb-4 hidden text-xs text-muted-foreground lg:block">{user.email}</p>
         <nav aria-label="Console" className="flex gap-1 overflow-x-auto lg:flex-col">
           {items.map(({ to, label, icon: Icon, end }) => (

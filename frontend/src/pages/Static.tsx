@@ -54,7 +54,7 @@ export function Contact() {
         </form>
       </div>
       <Card className="h-fit"><CardContent className="space-y-5 p-6 text-sm">
-        <p className="font-serif text-lg font-semibold">EstateIQ demo desk</p>
+        <p className="text-lg font-semibold">EstateIQ demo desk</p>
         <p className="flex gap-3"><MapPin className="size-4 shrink-0 text-primary" /> Sample Residency Road, Dwarka, New Delhi (fictional address)</p>
         <p className="flex gap-3"><Phone className="size-4 shrink-0 text-primary" /> +91 00000 00000 (placeholder)</p>
         <p className="flex gap-3"><Mail className="size-4 shrink-0 text-primary" /> hello@estateiq.demo</p>
@@ -94,7 +94,7 @@ export function NotFound() {
   useDocumentTitle("Page not found");
   return (
     <div className="container flex flex-col items-center gap-4 py-24 text-center">
-      <p className="font-serif text-7xl font-bold text-primary">404</p>
+      <p className="text-7xl font-bold text-primary">404</p>
       <h1 className="text-2xl font-bold">We couldn&apos;t find that page</h1>
       <Button asChild><Link to="/">Back to home</Link></Button>
     </div>

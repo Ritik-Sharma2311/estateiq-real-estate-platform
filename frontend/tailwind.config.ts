@@ -22,10 +22,10 @@ export default {
       },
       borderRadius: { lg: "var(--radius)", md: "calc(var(--radius) - 2px)", sm: "calc(var(--radius) - 4px)" },
       fontFamily: {
-        sans: ["Inter", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
+        sans: ["Inter Variable", "Inter", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
         serif: ["Iowan Old Style", "Palatino Linotype", "Palatino", "Georgia", "ui-serif", "serif"],
       },
-      boxShadow: { card: "0 1px 2px rgb(15 40 35 / 0.06), 0 8px 24px -12px rgb(15 40 35 / 0.18)" },
+      boxShadow: { card: "0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.08)" },
     },
   },
   plugins: [animate],

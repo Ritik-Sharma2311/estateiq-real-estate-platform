@@ -136,7 +136,7 @@ export default function PropertyDetail() {
           <p className="mt-1 flex items-center gap-1.5 text-muted-foreground"><MapPin className="size-4" /> {p.address}</p>
         </div>
         <div className="text-right">
-          <p className="font-serif text-4xl font-bold text-primary">{formatPrice(p.price, p.listing_type)}</p>
+          <p className="text-4xl font-bold text-primary">{formatPrice(p.price, p.listing_type)}</p>
           {p.listing_type === "SALE" && <p className="text-sm text-muted-foreground">₹{pricePerSqft(p.price, p.area_sqft).toLocaleString("en-IN")} per sq ft</p>}
           <div className="mt-3 flex justify-end gap-2">
             <Button variant="outline" onClick={() => toggle(p.id)} aria-pressed={isFavorite(p.id)}><Heart className={isFavorite(p.id) ? "fill-red-500 text-red-500" : ""} /> {isFavorite(p.id) ? "Saved" : "Save"}</Button>

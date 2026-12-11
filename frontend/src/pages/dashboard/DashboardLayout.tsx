@@ -19,7 +19,7 @@ export function DashboardLayout() {
   return (
     <div className="container grid gap-8 py-8 lg:grid-cols-[240px_1fr]">
       <aside>
-        <p className="mb-4 hidden font-serif text-lg font-semibold lg:block">Hi, {user?.full_name.split(" ")[0]}</p>
+        <p className="mb-4 hidden text-lg font-semibold lg:block">Hi, {user?.full_name.split(" ")[0]}</p>
         <nav aria-label="Dashboard" className="flex gap-1 overflow-x-auto lg:flex-col">
           {items.map(({ to, label, icon: Icon, end }) => (
             <NavLink key={to} to={to} end={end} className={({ isActive }) => cn("flex items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-secondary", isActive && "bg-primary text-primary-foreground hover:bg-primary")}>

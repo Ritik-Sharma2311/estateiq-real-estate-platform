@@ -1,32 +1,33 @@
+@import "@fontsource-variable/inter";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --background: 40 25% 97%;
-    --foreground: 170 30% 9%;
+    --background: 210 25% 98%;
+    --foreground: 222 30% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 170 30% 9%;
-    --primary: 170 62% 17%;
+    --card-foreground: 222 30% 11%;
+    --primary: 222 52% 20%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 40 25% 92%;
-    --secondary-foreground: 170 30% 12%;
-    --muted: 40 20% 94%;
-    --muted-foreground: 170 10% 36%;
-    --accent: 34 93% 52%;
-    --accent-foreground: 170 30% 9%;
+    --secondary: 214 22% 94%;
+    --secondary-foreground: 222 30% 14%;
+    --muted: 214 22% 95%;
+    --muted-foreground: 218 12% 38%;
+    --accent: 8 72% 46%;
+    --accent-foreground: 0 0% 100%;
     --destructive: 0 72% 46%;
     --destructive-foreground: 0 0% 100%;
-    --border: 40 14% 86%;
-    --input: 40 14% 82%;
-    --ring: 170 62% 24%;
-    --radius: 0.75rem;
+    --border: 214 18% 88%;
+    --input: 214 16% 80%;
+    --ring: 222 52% 34%;
+    --radius: 0.5rem;
   }
   * { @apply border-border; }
   html { scroll-behavior: smooth; }
   body { @apply bg-background font-sans text-foreground antialiased; }
-  h1, h2, h3 { @apply font-serif tracking-tight; }
+  h1, h2, h3 { @apply font-semibold tracking-tight; }
   :focus-visible { @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background; }
 }
 

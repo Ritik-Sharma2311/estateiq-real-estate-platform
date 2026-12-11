@@ -16,7 +16,7 @@ const AMBER = "#d9890b";
 function Kpi({ icon: Icon, label, value, hint }: { icon: typeof Users; label: string; value: string | number; hint?: string }) {
   return (
     <Card><CardContent className="p-5 pt-5">
-      <Icon className="mb-3 size-5 text-primary" /><p className="font-serif text-3xl font-bold">{value}</p><p className="text-sm text-muted-foreground">{label}</p>{hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+      <Icon className="mb-3 size-5 text-primary" /><p className="text-3xl font-bold">{value}</p><p className="text-sm text-muted-foreground">{label}</p>{hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
     </CardContent></Card>
   );
 }
@@ -35,7 +35,7 @@ function SmartSearchUsage() {
       <CardContent className="space-y-5">
         <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4" data-testid="llm-usage">
           {[["Requests", data.total_requests], ["Model answers", `${data.model_requests} (${modelShare}%)`], ["Tokens used", data.total_tokens.toLocaleString("en-IN")], ["Avg latency", `${data.avg_latency_ms} ms`]].map(([l, v]) => (
-            <div key={l as string}><dt className="text-xs text-muted-foreground">{l}</dt><dd className="font-serif text-2xl font-bold">{v}</dd></div>
+            <div key={l as string}><dt className="text-xs text-muted-foreground">{l}</dt><dd className="text-2xl font-bold">{v}</dd></div>
           ))}
         </dl>
         <p className="text-xs text-muted-foreground">Prompt tokens {data.prompt_tokens.toLocaleString("en-IN")} · completion tokens {data.completion_tokens.toLocaleString("en-IN")} · fallback answers {data.fallback_requests}</p>
