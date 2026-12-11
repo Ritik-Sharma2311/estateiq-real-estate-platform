@@ -9,9 +9,25 @@ def _strip_driver(url: str) -> str:
     return url
 
 
+def _asyncpg_query(rest: str) -> str:
+    """asyncpg takes `ssl=`, not libpq's `sslmode=`, and has no channel_binding option."""
+    base, sep, query = rest.partition("?")
+    if not sep:
+        return rest
+    params = []
+    for part in query.split("&"):
+        key, _, value = part.partition("=")
+        if key == "channel_binding":
+            continue
+        params.append(f"ssl={value}" if key == "sslmode" else part)
+    return base + ("?" + "&".join(params) if params else "")
+
+
 def async_database_url(url: str) -> str:
     """Accept any PostgreSQL URL form (hosting providers hand out postgres://) and return the asyncpg one."""
-    return url if "://" not in url or not url.startswith("postgres") else "postgresql+asyncpg://" + _strip_driver(url)
+    if "://" not in url or not url.startswith("postgres"):
+        return url
+    return "postgresql+asyncpg://" + _asyncpg_query(_strip_driver(url))
 
 
 def sync_database_url(url: str) -> str:

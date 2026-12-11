@@ -15,6 +15,7 @@ class Settings(ServiceSettings):
     trust_forwarded_for: bool = True
     max_body_bytes: int = 1_000_000
     upload_max_bytes: int = 6_000_000
+    static_dir: str = ""  # when set, the gateway also serves the built frontend (single-service deployments)
 
 
 @lru_cache

@@ -53,3 +53,11 @@ def test_database_urls_are_normalised_for_each_driver():
     for raw in ("postgres://u:p@h:5432/d", "postgresql://u:p@h:5432/d", "postgresql+asyncpg://u:p@h:5432/d"):
         assert async_database_url(raw) == "postgresql+asyncpg://u:p@h:5432/d"
         assert sync_database_url(raw) == "postgresql+psycopg://u:p@h:5432/d"
+
+
+def test_database_url_ssl_options_are_translated_for_asyncpg():
+    from estateiq_common.config import async_database_url, sync_database_url
+
+    url = "postgresql://u:p@h/db?sslmode=require&channel_binding=require"
+    assert async_database_url(url) == "postgresql+asyncpg://u:p@h/db?ssl=require"
+    assert sync_database_url(url) == "postgresql+psycopg://u:p@h/db?sslmode=require&channel_binding=require"

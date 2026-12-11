@@ -1,0 +1,297 @@
+# Render Blueprint for EstateIQ.  Dashboard → New → Blueprint → select this repository.
+#
+# IMPORTANT: this stack is 1 web UI + 1 gateway + 4 APIs + 4 workers + NATS + Redis + 4 PostgreSQL databases.
+# Render's free tier cannot run it (no free private services/workers, one free database only), so these are
+# paid instances. Review the plans below and the price shown on the Blueprint screen before you apply it.
+# This file has been validated for YAML syntax only; it has not been applied on a live Render account.
+
+databases:
+- name: estateiq-property
+  databaseName: estateiq_property
+  user: estateiq
+  plan: basic-256mb
+- name: estateiq-user
+  databaseName: estateiq_user
+  user: estateiq
+  plan: basic-256mb
+- name: estateiq-enquiry
+  databaseName: estateiq_enquiry
+  user: estateiq
+  plan: basic-256mb
+- name: estateiq-notification
+  databaseName: estateiq_notification
+  user: estateiq
+  plan: basic-256mb
+services:
+- type: keyvalue
+  name: estateiq-redis
+  plan: starter
+  maxmemoryPolicy: allkeys-lru
+  ipAllowList: []
+- type: pserv
+  name: estateiq-nats
+  runtime: image
+  image:
+    url: docker.io/library/nats:2.10-alpine
+  plan: starter
+  dockerCommand: nats-server -js -sd /data -m 8222 -p 4222
+  envVars:
+  - key: PORT
+    value: '4222'
+  disk:
+    name: nats-data
+    mountPath: /data
+    sizeGB: 1
+- type: pserv
+  name: estateiq-property
+  runtime: docker
+  dockerfilePath: ./docker/service.Dockerfile
+  dockerContext: .
+  plan: starter
+  envVars:
+  - &id003
+    key: SERVICE
+    value: property
+  - key: PORT
+    value: '8000'
+  - &id004
+    key: ENVIRONMENT
+    value: production
+  - &id005
+    key: JWT_SECRET
+    sync: false
+  - key: RUN_MIGRATIONS
+    value: '1'
+  - key: SEED_ON_START
+    value: '1'
+  - &id006
+    key: DATABASE_URL
+    fromDatabase:
+      name: estateiq-property
+      property: connectionString
+  - &id001
+    key: REDIS_URL
+    fromService:
+      type: keyvalue
+      name: estateiq-redis
+      property: connectionString
+  - &id002
+    key: NATS_HOSTPORT
+    fromService:
+      type: pserv
+      name: estateiq-nats
+      property: hostport
+  - &id007
+    key: XAI_API_KEY
+    sync: false
+  - &id008
+    key: STORAGE_BACKEND
+    value: local
+- type: pserv
+  name: estateiq-user
+  runtime: docker
+  dockerfilePath: ./docker/service.Dockerfile
+  dockerContext: .
+  plan: starter
+  envVars:
+  - &id009
+    key: SERVICE
+    value: user
+  - key: PORT
+    value: '8000'
+  - &id010
+    key: ENVIRONMENT
+    value: production
+  - &id011
+    key: JWT_SECRET
+    sync: false
+  - key: RUN_MIGRATIONS
+    value: '1'
+  - key: SEED_ON_START
+    value: '1'
+  - &id012
+    key: DATABASE_URL
+    fromDatabase:
+      name: estateiq-user
+      property: connectionString
+  - *id001
+  - *id002
+- type: pserv
+  name: estateiq-enquiry
+  runtime: docker
+  dockerfilePath: ./docker/service.Dockerfile
+  dockerContext: .
+  plan: starter
+  envVars:
+  - &id013
+    key: SERVICE
+    value: enquiry
+  - key: PORT
+    value: '8000'
+  - &id014
+    key: ENVIRONMENT
+    value: production
+  - &id015
+    key: JWT_SECRET
+    sync: false
+  - key: RUN_MIGRATIONS
+    value: '1'
+  - key: SEED_ON_START
+    value: '1'
+  - &id016
+    key: DATABASE_URL
+    fromDatabase:
+      name: estateiq-enquiry
+      property: connectionString
+  - *id001
+  - *id002
+  - &id017
+    key: PROPERTY_HOSTPORT
+    fromService:
+      type: pserv
+      name: estateiq-property
+      property: hostport
+- type: pserv
+  name: estateiq-notification
+  runtime: docker
+  dockerfilePath: ./docker/service.Dockerfile
+  dockerContext: .
+  plan: starter
+  envVars:
+  - &id018
+    key: SERVICE
+    value: notification
+  - key: PORT
+    value: '8000'
+  - &id019
+    key: ENVIRONMENT
+    value: production
+  - &id020
+    key: JWT_SECRET
+    sync: false
+  - key: RUN_MIGRATIONS
+    value: '1'
+  - &id021
+    key: DATABASE_URL
+    fromDatabase:
+      name: estateiq-notification
+      property: connectionString
+  - *id001
+  - *id002
+  - &id022
+    key: EMAIL_PROVIDER
+    value: console
+- type: web
+  name: estateiq-gateway
+  runtime: docker
+  dockerfilePath: ./docker/service.Dockerfile
+  dockerContext: .
+  plan: starter
+  healthCheckPath: /health/live
+  envVars:
+  - key: SERVICE
+    value: gateway
+  - key: PORT
+    value: '8000'
+  - key: ENVIRONMENT
+    value: production
+  - key: JWT_SECRET
+    sync: false
+  - key: CORS_ORIGINS
+    sync: false
+  - *id001
+  - key: PROPERTY_HOSTPORT
+    fromService:
+      type: pserv
+      name: estateiq-property
+      property: hostport
+  - key: USER_HOSTPORT
+    fromService:
+      type: pserv
+      name: estateiq-user
+      property: hostport
+  - key: ENQUIRY_HOSTPORT
+    fromService:
+      type: pserv
+      name: estateiq-enquiry
+      property: hostport
+  - key: NOTIFICATION_HOSTPORT
+    fromService:
+      type: pserv
+      name: estateiq-notification
+      property: hostport
+- type: web
+  name: estateiq-web
+  runtime: docker
+  dockerfilePath: ./frontend/Dockerfile
+  dockerContext: ./frontend
+  plan: starter
+  healthCheckPath: /healthz
+  envVars:
+  - key: PORT
+    value: '80'
+  - key: GATEWAY_HOSTPORT
+    fromService:
+      type: web
+      name: estateiq-gateway
+      property: hostport
+- type: worker
+  name: estateiq-property-worker
+  runtime: docker
+  dockerfilePath: ./docker/service.Dockerfile
+  dockerContext: .
+  plan: starter
+  dockerCommand: /usr/local/bin/entrypoint.sh python -m app.worker
+  envVars:
+  - *id003
+  - *id004
+  - *id005
+  - *id006
+  - *id001
+  - *id002
+  - *id007
+  - *id008
+- type: worker
+  name: estateiq-user-worker
+  runtime: docker
+  dockerfilePath: ./docker/service.Dockerfile
+  dockerContext: .
+  plan: starter
+  dockerCommand: /usr/local/bin/entrypoint.sh python -m app.worker
+  envVars:
+  - *id009
+  - *id010
+  - *id011
+  - *id012
+  - *id001
+  - *id002
+- type: worker
+  name: estateiq-enquiry-worker
+  runtime: docker
+  dockerfilePath: ./docker/service.Dockerfile
+  dockerContext: .
+  plan: starter
+  dockerCommand: /usr/local/bin/entrypoint.sh python -m app.worker
+  envVars:
+  - *id013
+  - *id014
+  - *id015
+  - *id016
+  - *id001
+  - *id002
+  - *id017
+- type: worker
+  name: estateiq-notification-worker
+  runtime: docker
+  dockerfilePath: ./docker/service.Dockerfile
+  dockerContext: .
+  plan: starter
+  dockerCommand: /usr/local/bin/entrypoint.sh python -m app.worker
+  envVars:
+  - *id018
+  - *id019
+  - *id020
+  - *id021
+  - *id001
+  - *id002
+  - *id022

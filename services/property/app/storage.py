@@ -4,8 +4,6 @@ import logging
 from pathlib import Path
 from typing import Protocol
 
-import boto3
-from botocore.config import Config
 from estateiq_common.errors import AppError
 from PIL import Image, UnidentifiedImageError
 
@@ -47,6 +45,9 @@ class S3Storage:
     """S3-compatible storage (MinIO in development)."""
 
     def __init__(self, settings: Settings) -> None:
+        import boto3  # only needed (and only loaded) when the S3 backend is selected
+        from botocore.config import Config
+
         self.bucket = settings.s3_bucket
         self.public_base = settings.s3_public_base_url.rstrip("/")
         self.client = boto3.client(

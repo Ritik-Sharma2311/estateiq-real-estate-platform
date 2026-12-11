@@ -1,5 +1,6 @@
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import httpx
 import redis.asyncio as aioredis
@@ -9,7 +10,7 @@ from estateiq_common.health import build_health_router
 from estateiq_common.logging import configure_logging, correlation_id_var
 from estateiq_common.security import decode_access_token
 from fastapi import FastAPI, Request, Response
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from app.config import Settings, get_settings
 from app.ratelimit import RateLimiter
@@ -29,6 +30,7 @@ HOP_BY_HOP = {
     "content-length",
     "content-encoding",
 }
+API_PREFIXES = ("/api/", "/media/", "/health")
 SERVICES = ("property_url", "user_url", "enquiry_url", "notification_url")
 
 
@@ -60,6 +62,21 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         openapi_url=None,
     )
     install_common(app, settings, upload_prefixes=("/api/v1/properties",), upload_max=settings.upload_max_bytes)
+
+    if settings.static_dir and Path(settings.static_dir).is_dir():
+        root = Path(settings.static_dir).resolve()
+
+        @app.middleware("http")
+        async def serve_frontend(request: Request, call_next):
+            path = request.url.path
+            if request.method not in ("GET", "HEAD") or path.startswith(API_PREFIXES):
+                return await call_next(request)
+            candidate = (root / path.lstrip("/")).resolve()
+            if candidate.is_file() and root in candidate.parents:
+                immutable = path.startswith("/assets/")
+                cache = "public, max-age=31536000, immutable" if immutable else "no-cache"
+                return FileResponse(candidate, headers={"cache-control": cache})
+            return FileResponse(root / "index.html", headers={"cache-control": "no-cache"})
 
     async def redis_ok() -> bool:
         try:

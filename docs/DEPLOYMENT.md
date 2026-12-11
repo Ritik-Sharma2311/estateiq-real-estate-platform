@@ -36,30 +36,38 @@ front end. Workers start after their API is healthy.
 | `CORS_ORIGINS` | Comma-separated allowed origins |
 | `RATE_LIMIT_PER_MINUTE` | Gateway default limit |
 
-## Deploy on Render
+## Deploy on Render (free)
 
-`render.yaml` is a Blueprint describing the whole stack: public `estateiq-web` (nginx + SPA) and `estateiq-gateway`,
-private APIs and workers, NATS (JetStream) as a private image service, Redis (Key Value) and four PostgreSQL
-databases. **It needs paid instances** (Render's free tier has no private services, workers or multiple databases),
-so check the price on the Blueprint screen before applying. The blueprint is syntax-checked only; it has not been
-applied on a real Render account, so expect to adjust plan names or the NATS service on first use.
+`render.yaml` deploys the whole app as **one free web service**. A launcher (`docker/lite/launcher.py`) starts
+Redis, NATS (JetStream), the gateway, the four services and their workers inside one container, and the gateway
+also serves the built frontend, so there is a single URL for both the site and the API. The architecture is
+unchanged (services talk over HTTP, events go over NATS); only the packaging differs. The data lives in a free
+external PostgreSQL (Neon) because Render's free database expires after 30 days.
 
-1. Push this repository to GitHub.
-2. Render dashboard → **New → Blueprint** → pick the repository → Apply.
-3. When prompted, enter `JWT_SECRET` (any long random string; the same value for every service), optionally
-   `XAI_API_KEY`, and `CORS_ORIGINS` (your web URL).
-4. Wait until all services are *Live* (first build takes several minutes). Migrations and demo data run on first start.
-5. Your **live link** is the `estateiq-web` URL, `https://estateiq-web.onrender.com` (the exact name depends on
-   availability). The **API base URL** (for Postman or other clients) is the gateway URL, for example
-   `https://estateiq-gateway.onrender.com`. Check `<base url>/health/ready`.
+Steps:
 
-Uploaded images are stored on the ephemeral disk by default (`STORAGE_BACKEND=local`) and vanish on redeploy; point
-the property service at S3-compatible storage (`STORAGE_BACKEND=s3` plus the `S3_*` variables) for durable uploads.
+1. **Database.** Create a free project at neon.com. In **Connect**, turn **off** "Connection pooling" and copy the
+   connection string (it ends with `?sslmode=require`). The launcher creates `estateiq_property`, `estateiq_user`,
+   `estateiq_enquiry` and `estateiq_notification` next to it and enables PostGIS.
+   If your role is not allowed to create databases, create those four yourself and set
+   `PROPERTY_DATABASE_URL`, `USER_DATABASE_URL`, `ENQUIRY_DATABASE_URL` and `NOTIFICATION_DATABASE_URL` instead.
+2. **Render.** Dashboard → **New → Blueprint** → pick this repository → enter `DATABASE_URL` (the string from step 1)
+   and, optionally, `XAI_API_KEY` → Apply. `JWT_SECRET` is generated for you.
+3. Wait for the first build (several minutes). Your **live link** is the service URL, for example
+   `https://estateiq.onrender.com`; the **API base URL** is the same URL. Check `<url>/health/ready`.
+
+Limits to know about (free tier): the container has 512 MB of RAM (about 320 MB used when idle, measured locally
+with all processes running), it sleeps after ~15 minutes without traffic and takes a while to wake, uploaded images
+and the JetStream queue live on the ephemeral disk and vanish on restart, and the first request after the database
+has been idle is slower because Neon suspends its compute.
+
+The one-service-per-container version for paid hosting is kept in `deploy/render-full.yaml` (it needs paid
+instances and has never been applied on a real account).
 
 ### Uptime monitoring
 
 Point a monitor such as UptimeRobot at `<gateway url>/health/ready` (HTTP 200 = healthy). Render free web services
-sleep when idle; paid instances do not.
+sleep when idle (a monitor pinging every 10 minutes keeps it awake); paid instances do not sleep.
 
 ## Postman
 
