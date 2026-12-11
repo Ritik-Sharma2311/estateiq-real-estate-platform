@@ -89,8 +89,6 @@ docker compose up --build
 
 Then open <http://localhost:8080> for the app; the gateway answers at <http://localhost:8000/health/ready>. Demo data is loaded on first start (`SEED_DEMO_DATA=1`).
 
-> Interview walkthrough: [docs/DEMO.md](docs/DEMO.md).
-
 > The Compose file is validated by `docker compose config` in CI; build it locally with `docker compose build`.
 
 ### Live deployment, API base URL and Postman
