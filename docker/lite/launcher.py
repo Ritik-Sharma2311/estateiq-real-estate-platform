@@ -235,8 +235,9 @@ def main() -> None:
     for svc, svc_port in SERVICES.items():
         fork_python(svc, lambda s=svc, p=svc_port: run_api(s, p, "127.0.0.1", with_worker=True))
 
-    if os.environ.get("SEED_DEMO_DATA", "1") == "1" and not already_seeded():
-        for svc in SEEDED:
+    if os.environ.get("SEED_DEMO_DATA", "1") == "1":
+        # The property seed is idempotent and also refreshes demo photos on an existing database.
+        for svc in SEEDED if not already_seeded() else ["property"]:
             log(f"seeding {svc}")
             if not run_step(svc, "app.seed"):
                 log(f"seed for {svc} failed (continuing)")

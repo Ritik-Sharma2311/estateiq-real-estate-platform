@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from estateiq_common.db import make_engine, make_sessionmaker
 from estateiq_common.demo import DEMO_AGENTS, demo_id
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 
 from app.config import get_settings
@@ -45,33 +45,40 @@ AMENITIES = [
 TYPES = ["APARTMENT"] * 6 + ["BUILDER_FLOOR"] * 2 + ["VILLA", "INDEPENDENT_HOUSE", "STUDIO", "PLOT"]
 STATUS_POOL = ["ACTIVE"] * 17 + ["UNDER_OFFER", "SOLD", "RENTED", "DRAFT"]
 STYLES = ["Sunlit", "Spacious", "Elegant", "Modern", "Well-ventilated", "Corner", "Park-facing", "Premium"]
+
+
+def _pool(prefix: str, count: int, alt: str) -> list[tuple[str, str]]:
+    return [(f"{prefix}-{n}", alt) for n in range(1, count + 1)]
+
+
+APARTMENT_COVERS = _pool("exterior-apartment", 5, "Apartment building exterior") + _pool(
+    "exterior-highrise", 4, "High-rise apartment towers"
+)
+HOUSE_COVERS = _pool("exterior-house", 8, "House exterior")
+VILLA_COVERS = _pool("exterior-villa", 7, "Villa exterior")
 COVERS = {
-    "APARTMENT": [
-        ("exterior-apartment-1", "Apartment building exterior"),
-        ("exterior-highrise-1", "High-rise apartment towers"),
-    ],
-    "BUILDER_FLOOR": [
-        ("exterior-house-2", "Row of townhouses"),
-        ("exterior-apartment-1", "Apartment building exterior"),
-    ],
-    "VILLA": [("exterior-villa-1", "Villa with pool"), ("exterior-villa-2", "Modern villa exterior")],
-    "INDEPENDENT_HOUSE": [
-        ("exterior-house-1", "Independent house at dusk"),
-        ("exterior-house-3", "House entrance at dusk"),
-        ("exterior-house-2", "Row of townhouses"),
-    ],
-    "STUDIO": [("interior-living-2", "Studio living area")],
-    "PLOT": [("exterior-house-1", "Neighbourhood homes at dusk"), ("exterior-villa-2", "Modern villa exterior")],
+    "APARTMENT": APARTMENT_COVERS,
+    "BUILDER_FLOOR": HOUSE_COVERS[:5] + APARTMENT_COVERS[:3],
+    "VILLA": VILLA_COVERS,
+    "INDEPENDENT_HOUSE": HOUSE_COVERS,
+    "STUDIO": _pool("interior-living", 6, "Studio living area"),
+    "PLOT": [("neighbourhood-1", "Neighbourhood homes")] + VILLA_COVERS[:2] + HOUSE_COVERS[:2],
 }
-GALLERY = [
-    ("interior-living-1", "Living room"),
-    ("interior-living-2", "Living room with sofa"),
-    ("interior-bedroom-1", "Master bedroom"),
-    ("interior-bedroom-2", "Bedroom"),
-    ("interior-kitchen-1", "Kitchen"),
-    ("balcony-1", "Balcony"),
-]
+GALLERY = (
+    _pool("interior-living", 6, "Living room")
+    + _pool("interior-bedroom", 5, "Bedroom")
+    + _pool("interior-kitchen", 4, "Kitchen")
+    + [("interior-view-1", "View from the window"), ("balcony-1", "Balcony")]
+)
 PROPERTY_COUNT = 120
+
+
+def _pick_images(i: int, ptype: str) -> list[tuple[str, str]]:
+    """Cover rotates through the type's pool so neighbouring listings differ; gallery shots never repeat."""
+    rng = random.Random(f"images-{i}")  # separate stream, so listing data stays identical to earlier seeds
+    pool = COVERS[ptype]
+    cover = pool[(i + rng.randrange(len(pool))) % len(pool)]
+    return [cover, *rng.sample(GALLERY, rng.randint(3, 5))]
 
 
 def build_properties() -> list[dict]:
@@ -133,7 +140,7 @@ def build_properties() -> list[dict]:
                 "view_count": rng.randint(5, 400),
                 "_slug": slug,
                 "_amenities": rng.sample(range(len(AMENITIES)), rng.randint(4, 9)),
-                "_images": [rng.choice(COVERS[ptype])] + rng.sample(GALLERY, rng.randint(2, 4)),
+                "_images": _pick_images(i, ptype),
             }
         )
     return rows
@@ -176,6 +183,7 @@ async def seed() -> dict:
                 .values([{"property_id": p["id"], "amenity_id": demo_id("amenity", AMENITIES[a][1])} for a in amen])
                 .on_conflict_do_nothing()
             )
+            await session.execute(delete(PropertyImage).where(PropertyImage.property_id == p["id"]))
             await session.execute(
                 insert(PropertyImage)
                 .values(
