@@ -2,6 +2,7 @@
 
 import asyncio
 import random
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from estateiq_common.db import make_engine, make_sessionmaker
@@ -140,6 +141,7 @@ def build_properties() -> list[dict]:
                 "is_demo": True,
                 "favorite_count": 0,
                 "view_count": rng.randint(5, 400),
+                "_n": i,
                 "_slug": slug,
                 "_amenities": rng.sample(range(len(AMENITIES)), rng.randint(4, 9)),
                 "_images": _pick_images(i, ptype, last_used),
@@ -152,6 +154,7 @@ async def seed() -> dict:
     engine = make_engine(get_settings())
     sessionmaker = make_sessionmaker(engine)
     props = build_properties()
+    now = datetime.now(UTC).replace(tzinfo=None)
     async with sessionmaker() as session, session.begin():
         await session.execute(
             insert(Locality)
@@ -178,8 +181,21 @@ async def seed() -> dict:
         )
         for p in props:
             slug, amen, imgs = p.pop("_slug"), p.pop("_amenities"), p.pop("_images")
-            row = {**p, "locality_id": demo_id("locality", slug)}
-            await session.execute(insert(Property).values(row).on_conflict_do_nothing(index_elements=[Property.id]))
+            # Spread creation times so "newest first" follows the listing number (neighbouring cards get different photos).
+            created = now - timedelta(minutes=PROPERTY_COUNT - p["_n"])
+            row = {
+                **{k: v for k, v in p.items() if k != "_n"},
+                "locality_id": demo_id("locality", slug),
+                "created_at": created,
+            }
+            keep = {"id", "view_count", "favorite_count"}
+            await session.execute(
+                insert(Property)
+                .values(row)
+                .on_conflict_do_update(
+                    index_elements=[Property.id], set_={k: v for k, v in row.items() if k not in keep}
+                )
+            )
             await session.execute(
                 insert(property_amenities)
                 .values([{"property_id": p["id"], "amenity_id": demo_id("amenity", AMENITIES[a][1])} for a in amen])
