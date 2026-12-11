@@ -1,5 +1,22 @@
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _strip_driver(url: str) -> str:
+    for prefix in ("postgresql+asyncpg://", "postgresql+psycopg://", "postgresql://", "postgres://"):
+        if url.startswith(prefix):
+            return url[len(prefix) :]
+    return url
+
+
+def async_database_url(url: str) -> str:
+    """Accept any PostgreSQL URL form (hosting providers hand out postgres://) and return the asyncpg one."""
+    return url if "://" not in url or not url.startswith("postgres") else "postgresql+asyncpg://" + _strip_driver(url)
+
+
+def sync_database_url(url: str) -> str:
+    """Same, for Alembic (psycopg driver)."""
+    return url if "://" not in url or not url.startswith("postgres") else "postgresql+psycopg://" + _strip_driver(url)
 
 
 class ServiceSettings(BaseSettings):
@@ -23,6 +40,11 @@ class ServiceSettings(BaseSettings):
 
     cors_origins: str = "http://localhost:5173,http://localhost:8080"
     max_body_bytes: int = 1_000_000
+
+    @field_validator("database_url")
+    @classmethod
+    def _normalise_database_url(cls, value: str) -> str:
+        return async_database_url(value)
 
     @property
     def cors_origin_list(self) -> list[str]:

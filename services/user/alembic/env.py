@@ -2,6 +2,7 @@ import os
 
 from alembic import context
 from app.models import Base
+from estateiq_common.config import sync_database_url
 from sqlalchemy import create_engine
 
 config = context.config
@@ -9,8 +10,7 @@ target_metadata = Base.metadata
 
 
 def _sync_url() -> str:
-    url = os.environ["DATABASE_URL"]
-    return url.replace("postgresql+asyncpg://", "postgresql+psycopg://")
+    return sync_database_url(os.environ["DATABASE_URL"])
 
 
 def run_migrations_online() -> None:

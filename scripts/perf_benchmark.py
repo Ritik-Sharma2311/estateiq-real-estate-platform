@@ -117,7 +117,14 @@ def pick_parameters(conn: psycopg.Connection) -> dict:
     cursor_row = conn.execute(
         "SELECT price, id FROM properties WHERE status='ACTIVE' ORDER BY price, id OFFSET 100000 LIMIT 1"
     ).fetchone()
-    return {"locality": locality, "agent": agent, "lat": lat, "lon": lon, "cursor_price": cursor_row[0], "cursor_id": cursor_row[1]}
+    return {
+        "locality": locality,
+        "agent": agent,
+        "lat": lat,
+        "lon": lon,
+        "cursor_price": cursor_row[0],
+        "cursor_id": cursor_row[1],
+    }
 
 
 def queries(p: dict) -> list[dict]:
@@ -193,7 +200,12 @@ def measure(conn: psycopg.Connection, q: dict, params: dict, runs: int) -> dict:
     nodes = plan_nodes(plan["Plan"], [])
     scan_nodes = [n for n in nodes if "Scan" in n]
     buffers = plan["Plan"].get("Shared Hit Blocks", 0) + plan["Plan"].get("Shared Read Blocks", 0)
-    return {"median_ms": round(statistics.median(times), 3), "min_ms": round(min(times), 3), "plan": scan_nodes, "buffers": buffers}
+    return {
+        "median_ms": round(statistics.median(times), 3),
+        "min_ms": round(min(times), 3),
+        "plan": scan_nodes,
+        "buffers": buffers,
+    }
 
 
 def run_phase(url: str, params: dict, runs: int) -> dict:
@@ -242,11 +254,11 @@ def render(data: dict) -> str:
 
 All numbers on this page were produced by [`scripts/perf_benchmark.py`](../scripts/perf_benchmark.py) and
 copied from its output; none are estimated. Re-run it to reproduce them on your own machine
-(`python scripts/perf_benchmark.py --rows {meta['rows']}`).
+(`python scripts/perf_benchmark.py --rows {meta["rows"]}`).
 
 ## Method
 
-* **Dataset:** {meta['rows']:,} synthetic listings ({meta['active']:,} `ACTIVE`) across 40 localities around Gurugram,
+* **Dataset:** {meta["rows"]:,} synthetic listings ({meta["active"]:,} `ACTIVE`) across 40 localities around Gurugram,
   generated with `generate_series()`. Prices are skewed towards the low end, a small share of descriptions
   contain rare phrases, and coordinates are scattered within a few km of each locality. It is *synthetic data*:
   absolute timings on your data will differ, the relative effect of the indexes is what matters here.
@@ -256,9 +268,9 @@ copied from its output; none are estimated. Re-run it to reproduce them on your 
 * **After:** the indexes in `services/property/app/db_indexes.py` (plus the plain `created_at` index from the
   migration) created, `ANALYZE` run.
 * **Measurement:** `EXPLAIN (ANALYZE, BUFFERS)` execution time (server side, excludes network), one discarded
-  warm-up run, then the **median of {meta['runs']} runs**. JIT disabled. Data is fully cached after warm-up,
+  warm-up run, then the **median of {meta["runs"]} runs**. JIT disabled. Data is fully cached after warm-up,
   so the gap on a cold cache would be larger, not smaller.
-* **Environment:** PostgreSQL {meta['pg']}, PostGIS {meta['postgis']}, {meta['cpus']} vCPU, {meta['os']}, measured on {meta['date']}.
+* **Environment:** PostgreSQL {meta["pg"]}, PostGIS {meta["postgis"]}, {meta["cpus"]} vCPU, {meta["os"]}, measured on {meta["date"]}.
   This is a shared sandbox container, not tuned hardware: treat timings as indicative.
 
 ## Results
@@ -273,7 +285,7 @@ copied from its output; none are estimated. Re-run it to reproduce them on your 
 {ddl}
 ```
 
-Size of the table heap: {mb(meta['heap'])}.
+Size of the table heap: {mb(meta["heap"])}.
 
 | Index | Size |
 |---|---:|

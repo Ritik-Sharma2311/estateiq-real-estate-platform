@@ -45,3 +45,11 @@ def test_logs_are_json_with_correlation_id_and_redact_secrets():
     entry = json.loads(JsonFormatter("svc").format(record))
     assert entry["correlation_id"] == "corr-1" and entry["service"] == "svc"
     assert entry["password"] == "[redacted]" and entry["payload"] == {"refresh_token": "[redacted]", "ok": 1}
+
+
+def test_database_urls_are_normalised_for_each_driver():
+    from estateiq_common.config import async_database_url, sync_database_url
+
+    for raw in ("postgres://u:p@h:5432/d", "postgresql://u:p@h:5432/d", "postgresql+asyncpg://u:p@h:5432/d"):
+        assert async_database_url(raw) == "postgresql+asyncpg://u:p@h:5432/d"
+        assert sync_database_url(raw) == "postgresql+psycopg://u:p@h:5432/d"

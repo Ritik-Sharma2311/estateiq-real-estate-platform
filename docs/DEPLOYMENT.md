@@ -36,6 +36,38 @@ front end. Workers start after their API is healthy.
 | `CORS_ORIGINS` | Comma-separated allowed origins |
 | `RATE_LIMIT_PER_MINUTE` | Gateway default limit |
 
+## Deploy on Render
+
+`render.yaml` is a Blueprint describing the whole stack: public `estateiq-web` (nginx + SPA) and `estateiq-gateway`,
+private APIs and workers, NATS (JetStream) as a private image service, Redis (Key Value) and four PostgreSQL
+databases. **It needs paid instances** (Render's free tier has no private services, workers or multiple databases),
+so check the price on the Blueprint screen before applying. The blueprint is syntax-checked only; it has not been
+applied on a real Render account, so expect to adjust plan names or the NATS service on first use.
+
+1. Push this repository to GitHub.
+2. Render dashboard → **New → Blueprint** → pick the repository → Apply.
+3. When prompted, enter `JWT_SECRET` (any long random string; the same value for every service), optionally
+   `XAI_API_KEY`, and `CORS_ORIGINS` (your web URL).
+4. Wait until all services are *Live* (first build takes several minutes). Migrations and demo data run on first start.
+5. Your **live link** is the `estateiq-web` URL, `https://estateiq-web.onrender.com` (the exact name depends on
+   availability). The **API base URL** (for Postman or other clients) is the gateway URL, for example
+   `https://estateiq-gateway.onrender.com`. Check `<base url>/health/ready`.
+
+Uploaded images are stored on the ephemeral disk by default (`STORAGE_BACKEND=local`) and vanish on redeploy; point
+the property service at S3-compatible storage (`STORAGE_BACKEND=s3` plus the `S3_*` variables) for durable uploads.
+
+### Uptime monitoring
+
+Point a monitor such as UptimeRobot at `<gateway url>/health/ready` (HTTP 200 = healthy). Render free web services
+sleep when idle; paid instances do not.
+
+## Postman
+
+Import `postman/EstateIQ.postman_collection.json` (and optionally the environment file). Set `base_url` to your
+gateway URL (default `http://localhost:8000`), run **POST /api/v1/auth/login** (the token is stored automatically),
+and run **GET /api/v1/properties** once to fill `property_id` for the other requests. Regenerate the collection
+after API changes with `python scripts/make_postman.py`.
+
 ## Production checklist
 
 * Terminate TLS in front of nginx/the gateway; set `ENVIRONMENT=production`.
