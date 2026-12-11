@@ -23,7 +23,14 @@ export const queryClient = new QueryClient({
     queries: {
       staleTime: 30_000,
       refetchOnWindowFocus: false,
-      retry: (count, error) => !(error instanceof ApiError && error.status >= 400 && error.status < 500) && count < 2,
+      // The free host sleeps when idle and takes about a minute to wake; keep retrying quietly (the page shows
+      // its loading skeletons meanwhile) instead of flashing an error. Real client errors are not retried.
+      retry: (count, error) => {
+        if (error instanceof ApiError && error.status >= 400 && error.status < 500) return false;
+        const waking = error instanceof ApiError && [502, 503, 504].includes(error.status);
+        return count < (waking ? 20 : 2);
+      },
+      retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 4000),
     },
   },
 });
