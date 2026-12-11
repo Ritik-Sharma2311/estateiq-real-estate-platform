@@ -73,17 +73,19 @@ GALLERY = (
 PROPERTY_COUNT = 120
 
 
-def _pick_images(i: int, ptype: str) -> list[tuple[str, str]]:
-    """Cover rotates through the type's pool so neighbouring listings differ; gallery shots never repeat."""
+def _pick_images(i: int, ptype: str, last_used: dict[str, int]) -> list[tuple[str, str]]:
+    """The cover is the type's photo that has gone unused the longest, so neighbouring listings never share one."""
     rng = random.Random(f"images-{i}")  # separate stream, so listing data stays identical to earlier seeds
-    pool = COVERS[ptype]
-    cover = pool[(i + rng.randrange(len(pool))) % len(pool)]
-    return [cover, *rng.sample(GALLERY, rng.randint(3, 5))]
+    cover = min(COVERS[ptype], key=lambda c: last_used.get(c[0], 0))
+    last_used[cover[0]] = i
+    gallery = [g for g in GALLERY if g[0] != cover[0]]
+    return [cover, *rng.sample(gallery, rng.randint(3, 5))]
 
 
 def build_properties() -> list[dict]:
     rng = random.Random(42)
     rows = []
+    last_used: dict[str, int] = {}
     for i in range(1, PROPERTY_COUNT + 1):
         name, slug, lat, lon, sale_range, rent_range = LOCALITIES[(i - 1) % len(LOCALITIES)]
         ptype = rng.choice(TYPES)
@@ -140,7 +142,7 @@ def build_properties() -> list[dict]:
                 "view_count": rng.randint(5, 400),
                 "_slug": slug,
                 "_amenities": rng.sample(range(len(AMENITIES)), rng.randint(4, 9)),
-                "_images": _pick_images(i, ptype),
+                "_images": _pick_images(i, ptype, last_used),
             }
         )
     return rows
