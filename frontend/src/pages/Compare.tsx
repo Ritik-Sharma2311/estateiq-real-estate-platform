@@ -65,7 +65,7 @@ export default function Compare() {
               {data.map((p) => (
                 <th scope="col" key={p.id} className="relative min-w-[200px] p-4 text-left align-top">
                   <button onClick={() => remove(p.id)} aria-label={`Remove ${p.title} from comparison`} className="absolute right-2 top-2 rounded-full p-1 hover:bg-secondary"><X className="size-4" /></button>
-                  <img src={p.primary_image_url ?? "/demo/home-1.svg"} alt="" className="mb-3 aspect-[4/3] w-full rounded-lg object-cover" />
+                  <img src={p.primary_image_url ?? "/photos/exterior-apartment-1.jpg"} alt="" className="mb-3 aspect-[4/3] w-full rounded-lg object-cover" />
                   <Link to={`/properties/${p.id}`} className="text-base font-semibold hover:underline">{p.title}</Link>
                 </th>
               ))}

@@ -30,10 +30,10 @@ function Featured({ listing, title, link }: { listing: "SALE" | "RENT"; title: s
 }
 
 const TYPES = [
-  ["Apartments", "APARTMENT", "/photos/type-apartment.jpg"],
-  ["Villas", "VILLA", "/photos/type-villa.jpg"],
-  ["Independent houses", "INDEPENDENT_HOUSE", "/photos/type-house.jpg"],
-  ["Builder floors", "BUILDER_FLOOR", "/photos/type-floor.jpg"],
+  ["Apartments", "APARTMENT", "/photos/exterior-apartment-1.jpg"],
+  ["Villas", "VILLA", "/photos/exterior-villa-2.jpg"],
+  ["Independent houses", "INDEPENDENT_HOUSE", "/photos/exterior-house-1.jpg"],
+  ["Builder floors", "BUILDER_FLOOR", "/photos/exterior-house-2.jpg"],
 ] as const;
 
 export default function Home() {
@@ -77,6 +77,17 @@ export default function Home() {
       </section>
 
       <Featured listing="RENT" title="Recently added rentals" link="/properties?listing_type=RENT" />
+
+      <section className="container py-12" aria-labelledby="cta-h">
+        <div className="grid overflow-hidden rounded-lg border bg-card md:grid-cols-2">
+          <img src="/photos/agent-1.jpg" alt="Agent holding a model house" loading="lazy" className="h-64 w-full object-cover md:h-full" />
+          <div className="flex flex-col justify-center gap-4 p-8 md:p-12">
+            <h2 id="cta-h" className="text-2xl font-bold md:text-3xl">Selling or renting out a property?</h2>
+            <p className="text-muted-foreground">Create an agent account, publish your listing and manage every enquiry from one dashboard.</p>
+            <Link to="/register" className="inline-flex w-fit items-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90">List your property <ArrowRight className="size-4" /></Link>
+          </div>
+        </div>
+      </section>
 
       <section className="border-t bg-secondary/50 py-12" aria-labelledby="localities-h">
         <div className="container">

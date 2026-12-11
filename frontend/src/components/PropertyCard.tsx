@@ -16,7 +16,7 @@ interface Props {
   onHover?: (id: string | null) => void;
 }
 
-export const FALLBACK_IMAGE = "/demo/home-1.svg";
+export const FALLBACK_IMAGE = "/photos/exterior-apartment-1.jpg";
 
 export const PropertyCard = memo(function PropertyCard({ property: p, isFavorite, onToggleFavorite, highlighted, onHover }: Props) {
   const compared = useCompare((s) => s.ids.includes(p.id));

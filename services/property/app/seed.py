@@ -45,7 +45,32 @@ AMENITIES = [
 TYPES = ["APARTMENT"] * 6 + ["BUILDER_FLOOR"] * 2 + ["VILLA", "INDEPENDENT_HOUSE", "STUDIO", "PLOT"]
 STATUS_POOL = ["ACTIVE"] * 17 + ["UNDER_OFFER", "SOLD", "RENTED", "DRAFT"]
 STYLES = ["Sunlit", "Spacious", "Elegant", "Modern", "Well-ventilated", "Corner", "Park-facing", "Premium"]
-IMAGE_COUNT = 8
+COVERS = {
+    "APARTMENT": [
+        ("exterior-apartment-1", "Apartment building exterior"),
+        ("exterior-highrise-1", "High-rise apartment towers"),
+    ],
+    "BUILDER_FLOOR": [
+        ("exterior-house-2", "Row of townhouses"),
+        ("exterior-apartment-1", "Apartment building exterior"),
+    ],
+    "VILLA": [("exterior-villa-1", "Villa with pool"), ("exterior-villa-2", "Modern villa exterior")],
+    "INDEPENDENT_HOUSE": [
+        ("exterior-house-1", "Independent house at dusk"),
+        ("exterior-house-3", "House entrance at dusk"),
+        ("exterior-house-2", "Row of townhouses"),
+    ],
+    "STUDIO": [("interior-living-2", "Studio living area")],
+    "PLOT": [("exterior-house-1", "Neighbourhood homes at dusk"), ("exterior-villa-2", "Modern villa exterior")],
+}
+GALLERY = [
+    ("interior-living-1", "Living room"),
+    ("interior-living-2", "Living room with sofa"),
+    ("interior-bedroom-1", "Master bedroom"),
+    ("interior-bedroom-2", "Bedroom"),
+    ("interior-kitchen-1", "Kitchen"),
+    ("balcony-1", "Balcony"),
+]
 PROPERTY_COUNT = 120
 
 
@@ -108,7 +133,7 @@ def build_properties() -> list[dict]:
                 "view_count": rng.randint(5, 400),
                 "_slug": slug,
                 "_amenities": rng.sample(range(len(AMENITIES)), rng.randint(4, 9)),
-                "_images": rng.sample(range(1, IMAGE_COUNT + 1), rng.randint(3, 5)),
+                "_images": [rng.choice(COVERS[ptype])] + rng.sample(GALLERY, rng.randint(2, 4)),
             }
         )
     return rows
@@ -158,12 +183,12 @@ async def seed() -> dict:
                         {
                             "id": demo_id("image", f"{p['id']}:{pos}"),
                             "property_id": p["id"],
-                            "url": f"/demo/home-{n}.svg",
-                            "alt_text": f"{p['title']} – illustrative image {pos + 1}",
+                            "url": f"/photos/{n}.jpg",
+                            "alt_text": f"{p['title']} – {alt}",
                             "position": pos,
                             "is_primary": pos == 0,
                         }
-                        for pos, n in enumerate(imgs)
+                        for pos, (n, alt) in enumerate(imgs)
                     ]
                 )
                 .on_conflict_do_nothing(index_elements=[PropertyImage.id])

@@ -122,7 +122,7 @@ function EnquiryRow({ enquiry, defaultOpen }: { enquiry: Enquiry; defaultOpen: b
   return (
     <li className="rounded-xl border bg-card shadow-card" data-testid="enquiry-row">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center gap-4 p-4 text-left">
-        <img src={enquiry.property_image_url ?? "/demo/home-1.svg"} alt="" className="size-16 rounded-lg object-cover" />
+        <img src={enquiry.property_image_url ?? "/photos/exterior-apartment-1.jpg"} alt="" className="size-16 rounded-lg object-cover" />
         <div className="min-w-0 flex-1"><p className="truncate font-medium">{enquiry.property_title ?? "General enquiry"}</p><p className="text-sm text-muted-foreground">{enquiry.property_locality} · sent {formatDate(enquiry.created_at)}</p></div>
         <StatusBadge status={enquiry.status} />
       </button>

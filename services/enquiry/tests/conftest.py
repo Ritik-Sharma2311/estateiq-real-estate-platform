@@ -29,7 +29,7 @@ def property_body(property_id=PROPERTY_ID, agent_id=AGENT_ID, status="ACTIVE") -
         "status": status,
         "agent_id": str(agent_id),
         "locality": {"name": "Dwarka"},
-        "primary_image_url": "/demo/home-1.svg",
+        "primary_image_url": "/photos/exterior-apartment-1.jpg",
     }
 
 
