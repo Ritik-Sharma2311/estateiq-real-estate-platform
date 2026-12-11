@@ -37,7 +37,19 @@ def resolve(path: str) -> Route | None:
     return None
 
 
+# AI endpoints end in these segments; they call a language model, so they get their own tighter bucket.
+AI_SUFFIX_LIMITS = (
+    ("/ask", "POST", 20),
+    ("/price-check", "GET", 30),
+    ("/copilot", "POST", 20),
+    ("/enquiry-assist", "POST", 20),
+)
+
+
 def limit_for(path: str, method: str, default: int) -> tuple[str, int]:
+    for suffix, verb, limit in AI_SUFFIX_LIMITS:
+        if path.endswith(suffix) and method == verb:
+            return "ai" + suffix, limit
     for prefix, verb, limit in SPECIAL_LIMITS:
         if path.startswith(prefix) and (verb is None or verb == method):
             return prefix, limit

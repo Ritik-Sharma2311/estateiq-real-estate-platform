@@ -8,6 +8,7 @@ from estateiq_common.security import CurrentUser, optional_user
 from fastapi import Depends, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.assistant import AssistantService
 from app.llm import SmartSearchService
 from app.repository import SearchParams
 from app.service import PropertyService
@@ -27,7 +28,12 @@ def get_smart_search(request: Request) -> SmartSearchService:
     return request.app.state.smart_search
 
 
+def get_assistant(request: Request) -> AssistantService:
+    return request.app.state.assistant
+
+
 ServiceDep = Annotated[PropertyService, Depends(get_service)]
+AssistantDep = Annotated[AssistantService, Depends(get_assistant)]
 
 
 def _ids(raw: str | None) -> list[uuid.UUID]:

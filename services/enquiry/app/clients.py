@@ -54,5 +54,25 @@ class PropertyClient:
             status=body["status"],
         )
 
+    async def assist(self, payload: dict, authorization: str | None) -> dict | None:
+        """Ask the Property service (which hosts the AI features) for a summary and reply draft.
+
+        Returns None when it is unavailable: the copilot then still shows the lead score.
+        """
+        headers = {"x-correlation-id": correlation_id_var.get()}
+        if authorization:
+            headers["authorization"] = authorization
+        try:
+            response = await self.http.post(
+                f"{self.base_url}/api/v1/properties/ai/enquiry-assist", json=payload, headers=headers, timeout=15
+            )
+        except httpx.HTTPError as exc:
+            log.warning("assist call failed", extra={"error": str(exc)})
+            return None
+        if response.status_code != 200:
+            log.warning("assist call rejected", extra={"status": response.status_code})
+            return None
+        return response.json()
+
     async def aclose(self) -> None:
         await self.http.aclose()

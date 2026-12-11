@@ -149,6 +149,21 @@ class GrokClient:
         content = body["choices"][0]["message"]["content"]
         return json.loads(content), body.get("usage", {})
 
+    async def complete_text(self, system: str, user: str, max_tokens: int = 350) -> tuple[str, dict]:
+        response = await self.http.post(
+            f"{self.settings.xai_base_url}/chat/completions",
+            headers={"Authorization": f"Bearer {self.settings.xai_api_key}"},
+            json={
+                "model": self.settings.xai_model,
+                "temperature": 0.2,
+                "max_tokens": max_tokens,
+                "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            },
+        )
+        response.raise_for_status()
+        body = response.json()
+        return str(body["choices"][0]["message"]["content"]).strip(), body.get("usage", {})
+
     async def aclose(self) -> None:
         await self.http.aclose()
 

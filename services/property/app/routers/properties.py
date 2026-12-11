@@ -1,15 +1,20 @@
 import uuid
 from typing import Annotated
 
-from estateiq_common.errors import AppError
+from estateiq_common.errors import AppError, NotFoundError
 from estateiq_common.security import CurrentUser, optional_user, require_roles
 from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile, status
 
-from app.deps import SearchQuery, ServiceDep, _ids, get_smart_search
+from app.deps import AssistantDep, SearchQuery, ServiceDep, _ids, get_smart_search
 from app.llm import SmartSearchService
 from app.schemas import (
+    AskRequest,
+    AskResponse,
+    EnquiryAssistRequest,
+    EnquiryAssistResponse,
     ImageOut,
     LlmUsageStats,
+    PriceCheckResponse,
     PropertyCreate,
     PropertyDetail,
     PropertyPage,
@@ -70,6 +75,17 @@ async def smart_search(
     return await smart.interpret(body.query, localities)
 
 
+@router.post(
+    "/ai/enquiry-assist",
+    response_model=EnquiryAssistResponse,
+    summary="Summary and reply draft for an agent handling an enquiry",
+)
+async def enquiry_assist(body: EnquiryAssistRequest, service: ServiceDep, assistant: AssistantDep, user: AgentOrAdmin):
+    prop = await service.repo.get_detail(body.property_id) if body.property_id else None
+    detail = PropertyDetail.model_validate(prop) if prop else None
+    return await assistant.enquiry_assist(body, detail, user.name or "Your agent")
+
+
 @router.get("/admin/stats", response_model=PropertyStats)
 async def stats(service: ServiceDep, user: AgentOrAdmin):
     return await service.stats(user)
@@ -78,6 +94,27 @@ async def stats(service: ServiceDep, user: AgentOrAdmin):
 @router.get("/admin/smart-search-usage", response_model=LlmUsageStats)
 async def smart_search_usage(service: ServiceDep, request: Request, _: AdminOnly):
     return await service.llm_usage(configured=request.app.state.smart_search.client.configured)
+
+
+async def _public_detail(service: ServiceDep, property_id: uuid.UUID) -> PropertyDetail:
+    prop = await service.repo.get_detail(property_id)  # not service.get_detail: AI calls must not count as page views
+    if prop is None or prop.status not in ("ACTIVE", "UNDER_OFFER"):
+        raise NotFoundError("Property not found")
+    return PropertyDetail.model_validate(prop)
+
+
+@router.post("/{property_id}/ask", response_model=AskResponse, summary="Ask a question about one listing (RAG)")
+async def ask_property(property_id: uuid.UUID, body: AskRequest, service: ServiceDep, assistant: AssistantDep):
+    detail = await _public_detail(service, property_id)
+    return await assistant.ask(service.session, detail, body.question)
+
+
+@router.get(
+    "/{property_id}/price-check", response_model=PriceCheckResponse, summary="Is the asking price fair? (comparables)"
+)
+async def price_check(property_id: uuid.UUID, service: ServiceDep, assistant: AssistantDep):
+    detail = await _public_detail(service, property_id)
+    return await assistant.price_check(service.session, detail)
 
 
 @router.get("/{property_id}", response_model=PropertyDetail)

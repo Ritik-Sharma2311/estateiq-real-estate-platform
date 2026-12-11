@@ -13,6 +13,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
+from app.assistant import AssistantService
 from app.config import Settings, get_settings
 from app.llm import GrokClient, SmartSearchService
 from app.routers import properties, reference
@@ -41,6 +42,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             log.warning("nats unavailable at startup", extra={"error": str(exc)})
         client = GrokClient(settings, httpx.AsyncClient(timeout=settings.llm_timeout_seconds))
         app.state.smart_search = SmartSearchService(settings, client, app.state.sessionmaker)
+        app.state.assistant = AssistantService(settings, client, app.state.sessionmaker)
         yield
         await client.aclose()
         await bus.close()

@@ -12,14 +12,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.clients import PropertyClient
+from app.copilot import score_lead
 from app.models import OPEN_STATUSES, TRANSITIONS, Appointment, Enquiry, EnquiryOutbox, StatusHistory
 from app.schemas import (
     AppointmentCreate,
     AppointmentUpdate,
     ContactCreate,
+    CopilotOut,
     DayCount,
     EnquiryCreate,
     EnquiryStats,
+    LeadScoreOut,
     StatusCount,
 )
 
@@ -161,6 +164,34 @@ class EnquiryService:
 
     async def get(self, enquiry_id: uuid.UUID, user: CurrentUser) -> Enquiry:
         return await self._load(enquiry_id, user)
+
+    async def copilot(self, enquiry_id: uuid.UUID, user: CurrentUser, authorization: str | None) -> CopilotOut:
+        if user.role not in ("AGENT", "ADMIN"):
+            raise ForbiddenError("The copilot is for agents")
+        enquiry = await self._load(enquiry_id, user)
+        lead = score_lead(
+            enquiry.message,
+            has_phone=bool(enquiry.contact_phone),
+            prefers_phone=enquiry.preferred_contact == "PHONE",
+            has_appointment=bool(enquiry.appointments),
+        )
+        assist = await self.properties.assist(
+            {
+                "property_id": str(enquiry.property_id) if enquiry.property_id else None,
+                "buyer_name": enquiry.contact_name,
+                "message": enquiry.message,
+                "preferred_contact": enquiry.preferred_contact,
+                "lead_level": lead.level,
+                "signals": lead.reasons,
+            },
+            authorization,
+        )
+        return CopilotOut(
+            lead=LeadScoreOut(score=lead.score, level=lead.level, reasons=lead.reasons),
+            summary=assist["summary"] if assist else None,
+            suggested_reply=assist["suggested_reply"] if assist else None,
+            source=assist["source"] if assist else "unavailable",
+        )
 
     async def update_status(self, enquiry_id: uuid.UUID, target: str, note: str | None, user: CurrentUser) -> Enquiry:
         enquiry = await self._load(enquiry_id, user, lock=True)

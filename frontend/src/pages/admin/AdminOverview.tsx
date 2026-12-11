@@ -29,7 +29,7 @@ function SmartSearchUsage() {
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between space-y-0">
-        <div><CardTitle>Smart Search usage</CardTitle><p className="text-sm text-muted-foreground">Natural-language queries interpreted into listing filters</p></div>
+        <div><CardTitle>Smart Search usage</CardTitle><p className="text-sm text-muted-foreground">Smart Search, Ask a listing, price check and enquiry copilot (all AI features, each with a no-model fallback)</p></div>
         <div className="flex items-center gap-2"><Badge variant="outline">{data.model}</Badge><Badge variant={data.configured ? "success" : "warning"}>{data.configured ? "Model connected" : "Fallback parser (no key)"}</Badge></div>
       </CardHeader>
       <CardContent className="space-y-5">

@@ -2,6 +2,20 @@ import { expect, test } from "@playwright/test";
 import { DEMO_PASSWORD, login, register, uniqueEmail } from "./helpers";
 
 test.describe("public visitor", () => {
+  test("11. checks the price verdict and asks a question about a listing", async ({ page }) => {
+    await page.goto("/properties");
+    await page.getByTestId("results").getByRole("link").first().click();
+    await expect(page.getByTestId("price-check")).toBeVisible();
+    await expect(page.getByTestId("price-verdict")).toBeVisible();
+
+    const ask = page.getByTestId("ask-property");
+    await ask.getByRole("button", { name: "What amenities are included?" }).click();
+    await expect(ask.getByTestId("ask-answer").first()).not.toBeEmpty();
+    await ask.getByLabel("Your question").fill("Are dogs allowed and is there a helipad?");
+    await ask.getByRole("button", { name: "Ask" }).click();
+    await expect(ask.getByTestId("ask-answer")).toHaveCount(2);
+  });
+
   test("1. browses listings and narrows them with filters", async ({ page }) => {
     await page.goto("/properties");
     const heading = page.locator("#results-h");
@@ -160,5 +174,26 @@ test.describe("admin console", () => {
     await row.getByRole("combobox").selectOption("CONTACTED");
     await expect(page.getByText(/Enquiry updated/)).toBeVisible();
     await expect(row).toContainText("Contacted");
+  });
+
+  test("12. an agent opens the AI copilot on an enquiry", async ({ page, request }) => {
+    const email = uniqueEmail("lead");
+    const agent = await (await request.post("/api/v1/auth/login", { data: { email: "agent2@estateiq.demo", password: DEMO_PASSWORD } })).json();
+    const mine = await (await request.get("/api/v1/properties?manage=true&page_size=1", { headers: { Authorization: `Bearer ${agent.access_token}` } })).json();
+    const consumer = await (await request.post("/api/v1/auth/register", { data: { full_name: "Aman Gupta", email, password: "Passw0rd!23" } })).json();
+    const created = await request.post("/api/v1/enquiries", {
+      headers: { Authorization: `Bearer ${consumer.access_token}` },
+      data: { property_id: mine.items[0].id, message: "I would like to visit this weekend. My budget is 70 lakh and I can move in next month. Is parking included?", phone: "9876543210", preferred_contact: "PHONE" },
+    });
+    expect(created.ok()).toBeTruthy();
+
+    await login(page, "agent2@estateiq.demo");
+    await page.getByRole("navigation", { name: "Console" }).getByRole("link", { name: "Enquiries" }).click();
+    const row = page.getByTestId("enquiry-admin-row").filter({ hasText: email });
+    await row.getByRole("button", { name: "AI assist" }).click();
+    const dialog = page.getByRole("dialog", { name: "Enquiry copilot" });
+    await expect(dialog.getByTestId("copilot-result")).toContainText(/hot lead/i);
+    await expect(dialog).toContainText("Asked to visit the property");
+    await expect(dialog.getByTestId("copilot-reply")).not.toBeEmpty();
   });
 });

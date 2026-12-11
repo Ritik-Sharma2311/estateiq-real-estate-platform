@@ -20,6 +20,10 @@ A full-stack real-estate marketplace for Delhi NCR built as **four independent F
 
 **For agents and admins** — a console with KPIs and charts, listing create / edit / delete with image upload, a listing-status board, enquiry processing (a validated state machine), user management (admin only) and an **LLM usage panel** (requests, tokens, latency, fallback rate).
 
+### AI features (all free to run)
+
+Besides Smart Search, listing pages have **Ask this property** (retrieval-augmented answers with cited sources, and an honest "not in the listing" when it is not), a **price check** (comparable listings, median and verdict computed in code, the model only explains it) and agents get an **enquiry copilot** (lead score with reasons, summary and reply draft). Each has a no-model fallback. Details and limits: [docs/AI_FEATURES.md](docs/AI_FEATURES.md). `python scripts/smoke_test.py <url>` tests the whole thing end to end.
+
 ### Smart Search and LLM usage
 
 The search bar accepts requests like *"3 BHK apartment in Gurugram under 2 crore"*. The property service sends the text to **xAI Grok** (`grok-3-mini` by default, chat-completions API, JSON output) and validates the reply against a strict schema before turning it into filters. Every call is recorded in an `llm_usage` table (model, prompt / completion tokens, latency, outcome), and the admin overview shows the totals.

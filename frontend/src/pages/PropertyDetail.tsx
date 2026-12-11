@@ -6,6 +6,8 @@ import { useForm } from "react-hook-form";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
+import { AskProperty } from "@/components/AskProperty";
+import { PriceCheckCard } from "@/components/PriceCheckCard";
 import { PropertyCard } from "@/components/PropertyCard";
 import { PropertyGallery } from "@/components/PropertyGallery";
 import { EmptyState, ErrorState } from "@/components/States";
@@ -157,6 +159,8 @@ export default function PropertyDetail() {
               <PropertyMap points={[{ id: p.id, lat: p.latitude, lon: p.longitude, label: p.title, price: p.price, listing: p.listing_type }]} className="h-72" />
             </Suspense>
           </section>
+          <PriceCheckCard propertyId={p.id} listing={p.listing_type} />
+          <AskProperty propertyId={p.id} />
           {history.length > 1 && (
             <section aria-labelledby="hist-h"><h2 id="hist-h" className="mb-3 text-2xl font-bold">Price history</h2>
               <div className="h-56 rounded-xl border bg-card p-3"><ResponsiveContainer><LineChart data={history}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="date" fontSize={12} /><YAxis fontSize={12} width={70} tickFormatter={(v) => formatPrice(v, p.listing_type)} /><Tooltip formatter={(v: number) => formatPrice(v, p.listing_type)} /><Line type="monotone" dataKey="price" stroke="hsl(170 62% 17%)" strokeWidth={2} dot /></LineChart></ResponsiveContainer></div>

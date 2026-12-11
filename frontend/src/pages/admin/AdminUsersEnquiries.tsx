@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { CopilotTrigger, EnquiryCopilotDialog } from "@/components/EnquiryCopilot";
 import { Pagination } from "@/components/Pagination";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/States";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -100,6 +101,7 @@ export function AdminEnquiries() {
   const [status, setStatus] = useState("");
   const [kind, setKind] = useState("");
   const [page, setPage] = useState(1);
+  const [assist, setAssist] = useState<Enquiry | null>(null);
   const { data, isLoading, error, refetch } = useQuery({ queryKey: ["admin-enquiries", status, kind, page], queryFn: () => api<Page<Enquiry>>("/api/v1/enquiries", { params: { status, kind, page, page_size: 10 } }), placeholderData: (p) => p });
   const update = useMutation({
     mutationFn: ({ id, status }: { id: string; status: string }) => api(`/api/v1/enquiries/${id}/status`, { method: "PATCH", body: { status } }),
@@ -116,16 +118,18 @@ export function AdminEnquiries() {
       {isLoading ? <ListSkeleton rows={6} /> : error ? <ErrorState error={error} onRetry={() => refetch()} /> : !data?.items.length ? <EmptyState title="No enquiries found" description="New enquiries will appear here as consumers get in touch." /> : (
         <div className="overflow-x-auto rounded-xl border bg-card shadow-card">
           <table className="w-full min-w-[760px] text-sm"><caption className="sr-only">Enquiries</caption>
-            <thead className="bg-secondary/60 text-left text-xs uppercase text-muted-foreground"><tr><th scope="col" className="p-3">From</th><th scope="col" className="p-3">About</th><th scope="col" className="p-3">Received</th><th scope="col" className="p-3">Status</th><th scope="col" className="p-3">Update</th></tr></thead>
+            <thead className="bg-secondary/60 text-left text-xs uppercase text-muted-foreground"><tr><th scope="col" className="p-3">From</th><th scope="col" className="p-3">About</th><th scope="col" className="p-3">Received</th><th scope="col" className="p-3">Status</th><th scope="col" className="p-3">Update</th><th scope="col" className="p-3"><span className="sr-only">AI assist</span></th></tr></thead>
             <tbody>{data.items.map((e) => (
               <tr key={e.id} className="border-t align-top" data-testid="enquiry-admin-row"><td className="p-3"><p className="font-medium">{e.contact_name}</p><p className="text-xs text-muted-foreground">{e.contact_email}</p></td>
                 <td className="max-w-xs p-3"><p className="font-medium">{e.property_title ?? "General enquiry"}</p><p className="line-clamp-2 text-xs text-muted-foreground">{e.message}</p></td>
                 <td className="p-3 text-muted-foreground">{formatDate(e.created_at)}</td><td className="p-3"><StatusBadge status={e.status} /></td>
-                <td className="p-3">{NEXT[e.status].length ? <Select aria-label={`Update status for ${e.contact_name}`} className="h-8 w-36 text-xs" value="" disabled={update.isPending} onChange={(ev) => ev.target.value && update.mutate({ id: e.id, status: ev.target.value })}><option value="">Move to…</option>{NEXT[e.status].map((s) => <option key={s} value={s}>{titleCase(s)}</option>)}</Select> : <span className="text-xs text-muted-foreground">Closed</span>}</td></tr>
+                <td className="p-3">{NEXT[e.status].length ? <Select aria-label={`Update status for ${e.contact_name}`} className="h-8 w-36 text-xs" value="" disabled={update.isPending} onChange={(ev) => ev.target.value && update.mutate({ id: e.id, status: ev.target.value })}><option value="">Move to…</option>{NEXT[e.status].map((s) => <option key={s} value={s}>{titleCase(s)}</option>)}</Select> : <span className="text-xs text-muted-foreground">Closed</span>}</td>
+                <td className="p-3"><CopilotTrigger onClick={() => setAssist(e)} /></td></tr>
             ))}</tbody>
           </table>
         </div>
       )}
+      {assist && <EnquiryCopilotDialog key={assist.id} enquiry={assist} onClose={() => setAssist(null)} />}
       <Pagination page={page} totalPages={data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1} onChange={setPage} />
     </div>
   );

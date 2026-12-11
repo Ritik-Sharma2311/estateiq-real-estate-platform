@@ -191,3 +191,60 @@ class LlmUsageStats(BaseModel):
     total_tokens: int
     avg_latency_ms: int
     daily: list[UsageDay]
+
+
+# ---- AI assistant ----------------------------------------------------------------------------
+class AskRequest(BaseModel):
+    question: str = Field(min_length=3, max_length=300)
+
+
+class Citation(BaseModel):
+    n: int
+    label: str
+    text: str
+
+
+class AskResponse(BaseModel):
+    answer: str
+    source: Literal["model", "extractive"]
+    grounded: bool
+    citations: list[Citation]
+
+
+class Comparable(BaseModel):
+    id: uuid.UUID
+    title: str
+    locality: str
+    bedrooms: int
+    area_sqft: int
+    price: Decimal
+    price_per_sqft: Decimal
+
+
+class PriceCheckResponse(BaseModel):
+    verdict: Literal["below_market", "fair", "above_market", "well_above_market", "insufficient_data"]
+    listing_price_per_sqft: Decimal
+    market_median_per_sqft: Decimal | None
+    delta_percent: float | None
+    typical_price_low: Decimal | None
+    typical_price_high: Decimal | None
+    comparables_count: int
+    scope: Literal["locality", "within_5km", "within_15km", "none"]
+    comparables: list[Comparable]
+    explanation: str
+    explanation_source: Literal["model", "template"]
+
+
+class EnquiryAssistRequest(BaseModel):
+    property_id: uuid.UUID | None = None
+    buyer_name: str = Field(max_length=120)
+    message: str = Field(max_length=4000)
+    preferred_contact: str = Field(default="EMAIL", max_length=10)
+    lead_level: Literal["hot", "warm", "cold"] = "warm"
+    signals: list[str] = Field(default_factory=list, max_length=10)
+
+
+class EnquiryAssistResponse(BaseModel):
+    summary: str
+    suggested_reply: str
+    source: Literal["model", "template"]

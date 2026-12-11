@@ -39,8 +39,18 @@ class FakeProperties:
     def __init__(self):
         self.responses: dict[str, httpx.Response | Exception] = {}
         self.calls = 0
+        self.assist_requests: list[httpx.Request] = []
+        self.assist_response: httpx.Response | Exception | None = None
 
     def handler(self, request: httpx.Request) -> httpx.Response:
+        if request.method == "POST":  # the AI assist endpoint
+            self.assist_requests.append(request)
+            result = self.assist_response or httpx.Response(
+                200, json={"summary": "A short summary.", "suggested_reply": "Hi, happy to help.", "source": "template"}
+            )
+            if isinstance(result, Exception):
+                raise result
+            return result
         self.calls += 1
         pid = request.url.path.rsplit("/", 1)[-1]
         result = self.responses.get(pid)

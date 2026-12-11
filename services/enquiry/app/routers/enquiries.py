@@ -2,7 +2,7 @@ import uuid
 from typing import Annotated
 
 from estateiq_common.security import CurrentUser, current_user
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Request, status
 
 from app.deps import ServiceDep
 from app.schemas import (
@@ -11,6 +11,7 @@ from app.schemas import (
     AppointmentUpdate,
     AppointmentWithEnquiry,
     ContactCreate,
+    CopilotOut,
     EnquiryCreate,
     EnquiryDetail,
     EnquiryOut,
@@ -58,6 +59,13 @@ async def stats(service: ServiceDep, user: Me):
 @router.get("/enquiries/{enquiry_id}", response_model=EnquiryDetail)
 async def get_enquiry(enquiry_id: uuid.UUID, service: ServiceDep, user: Me):
     return await service.get(enquiry_id, user)
+
+
+@router.post(
+    "/enquiries/{enquiry_id}/copilot", response_model=CopilotOut, summary="Lead score, summary and reply draft"
+)
+async def copilot(enquiry_id: uuid.UUID, request: Request, service: ServiceDep, user: Me):
+    return await service.copilot(enquiry_id, user, request.headers.get("authorization"))
 
 
 @router.patch("/enquiries/{enquiry_id}/status", response_model=EnquiryDetail)

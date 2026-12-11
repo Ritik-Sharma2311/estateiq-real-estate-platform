@@ -119,3 +119,16 @@ class EnquiryStats(BaseModel):
     total: int
     by_status: list[StatusCount]
     daily: list[DayCount]
+
+
+class LeadScoreOut(BaseModel):
+    score: int
+    level: Literal["hot", "warm", "cold"]
+    reasons: list[str]
+
+
+class CopilotOut(BaseModel):
+    lead: LeadScoreOut
+    summary: str | None
+    suggested_reply: str | None
+    source: Literal["model", "template", "unavailable"]

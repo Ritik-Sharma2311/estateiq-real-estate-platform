@@ -105,3 +105,18 @@ export interface LlmUsage {
   prompt_tokens: number; completion_tokens: number; total_tokens: number; avg_latency_ms: number;
   daily: { day: string; requests: number; tokens: number }[];
 }
+
+export interface AskCitation { n: number; label: string; text: string }
+export interface AskAnswer { answer: string; source: "model" | "extractive"; grounded: boolean; citations: AskCitation[] }
+export interface PriceComparable { id: string; title: string; locality: string; bedrooms: number; area_sqft: number; price: string; price_per_sqft: string }
+export interface PriceCheck {
+  verdict: "below_market" | "fair" | "above_market" | "well_above_market" | "insufficient_data";
+  listing_price_per_sqft: string; market_median_per_sqft: string | null; delta_percent: number | null;
+  typical_price_low: string | null; typical_price_high: string | null; comparables_count: number;
+  scope: "locality" | "within_5km" | "within_15km" | "none"; comparables: PriceComparable[];
+  explanation: string; explanation_source: "model" | "template";
+}
+export interface Copilot {
+  lead: { score: number; level: "hot" | "warm" | "cold"; reasons: string[] };
+  summary: string | null; suggested_reply: string | null; source: "model" | "template" | "unavailable";
+}
