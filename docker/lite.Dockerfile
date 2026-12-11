@@ -14,8 +14,11 @@ WORKDIR /build
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 COPY libs/common /build/libs/common
-COPY services/gateway/requirements.txt services/property/requirements.txt services/user/requirements.txt \
-     services/enquiry/requirements.txt services/notification/requirements.txt /build/reqs/
+COPY services/gateway/requirements.txt /build/reqs/gateway.txt
+COPY services/property/requirements.txt /build/reqs/property.txt
+COPY services/user/requirements.txt /build/reqs/user.txt
+COPY services/enquiry/requirements.txt /build/reqs/enquiry.txt
+COPY services/notification/requirements.txt /build/reqs/notification.txt
 # the five requirement files are checked against each other when this layer builds
 RUN cat /build/reqs/*.txt | sort -u > /build/all.txt && pip install /build/libs/common -r /build/all.txt
 
