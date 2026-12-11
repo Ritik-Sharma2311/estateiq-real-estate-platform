@@ -61,3 +61,11 @@ def test_database_url_ssl_options_are_translated_for_asyncpg():
     url = "postgresql://u:p@h/db?sslmode=require&channel_binding=require"
     assert async_database_url(url) == "postgresql+asyncpg://u:p@h/db?ssl=require"
     assert sync_database_url(url) == "postgresql+psycopg://u:p@h/db?sslmode=require&channel_binding=require"
+
+
+def test_database_url_tolerates_pasted_whitespace_and_quotes():
+    from estateiq_common.config import async_database_url, sync_database_url
+
+    messy = "'postgresql://u:p@h/db?sslmode=require&channel_binding=require\n\n'"
+    assert async_database_url(messy) == "postgresql+asyncpg://u:p@h/db?ssl=require"
+    assert sync_database_url(messy).endswith("channel_binding=require")

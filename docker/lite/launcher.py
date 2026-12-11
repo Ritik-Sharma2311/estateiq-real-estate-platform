@@ -53,11 +53,16 @@ def log(msg: str) -> None:
     print(f"[launcher] {msg}", flush=True)
 
 
+def clean_url(value: str | None) -> str:
+    """Pasted connection strings often carry trailing newlines or quotes; drop them."""
+    return (value or "").strip().strip("'\"").strip()
+
+
 def service_db_url(svc: str) -> str:
-    explicit = os.environ.get(f"{svc.upper()}_DATABASE_URL")
+    explicit = clean_url(os.environ.get(f"{svc.upper()}_DATABASE_URL"))
     if explicit:
         return explicit
-    base = os.environ.get("DATABASE_URL")
+    base = clean_url(os.environ.get("DATABASE_URL"))
     if not base:
         sys.exit("DATABASE_URL is not set")
     parts = urlsplit(base)
@@ -70,12 +75,12 @@ def sync_dsn(url: str) -> str:
 
 def ensure_databases() -> None:
     """CREATE DATABASE for each service when it does not exist yet, and enable PostGIS where needed."""
-    base = os.environ.get("DATABASE_URL")
+    base = clean_url(os.environ.get("DATABASE_URL"))
     if base:
         try:
             with psycopg.connect(sync_dsn(base), autocommit=True, connect_timeout=30) as conn:
                 for svc in SERVICES:
-                    if f"{svc.upper()}_DATABASE_URL" in os.environ:
+                    if clean_url(os.environ.get(f"{svc.upper()}_DATABASE_URL")):
                         continue
                     name = f"{PREFIX}{svc}"
                     exists = conn.execute("SELECT 1 FROM pg_database WHERE datname = %s", (name,)).fetchone()

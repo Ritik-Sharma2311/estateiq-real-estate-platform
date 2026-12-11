@@ -25,6 +25,7 @@ def _asyncpg_query(rest: str) -> str:
 
 def async_database_url(url: str) -> str:
     """Accept any PostgreSQL URL form (hosting providers hand out postgres://) and return the asyncpg one."""
+    url = url.strip().strip("'\"").strip()
     if "://" not in url or not url.startswith("postgres"):
         return url
     return "postgresql+asyncpg://" + _asyncpg_query(_strip_driver(url))
@@ -32,6 +33,7 @@ def async_database_url(url: str) -> str:
 
 def sync_database_url(url: str) -> str:
     """Same, for Alembic (psycopg driver)."""
+    url = url.strip().strip("'\"").strip()
     return url if "://" not in url or not url.startswith("postgres") else "postgresql+psycopg://" + _strip_driver(url)
 
 
