@@ -7,6 +7,7 @@ import { CardGridSkeleton, ErrorState } from "@/components/States";
 import { useDocumentTitle, useFavoriteToggle, useLocalities } from "@/hooks/queries";
 import { api } from "@/lib/api";
 import type { PropertyPage } from "@/types";
+import { photo } from "@/lib/photo";
 
 function Featured({ listing, title, link }: { listing: "SALE" | "RENT"; title: string; link: string }) {
   const { isFavorite, toggle } = useFavoriteToggle();
@@ -43,7 +44,7 @@ export default function Home() {
   return (
     <>
       <section className="relative isolate bg-slate-900">
-        <img src="/photos/hero.jpg" alt="" aria-hidden="true" className="absolute inset-0 -z-10 size-full object-cover" />
+        <img {...photo("/photos/hero.jpg", "100vw")} alt="" aria-hidden="true" fetchPriority="high" className="absolute inset-0 -z-10 size-full object-cover" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/70 via-black/35 to-black/20" />
         <div className="container flex min-h-[540px] flex-col justify-end pb-12 pt-24 text-white md:min-h-[600px]">
           <h1 className="max-w-3xl text-4xl font-extrabold leading-[1.08] tracking-tight md:text-6xl">Homes for sale and rent across Delhi&nbsp;NCR</h1>
@@ -68,7 +69,7 @@ export default function Home() {
           {TYPES.map(([label, type, img]) => (
             <li key={type}>
               <Link to={`/properties?property_type=${type}`} className="group relative block aspect-[4/5] overflow-hidden rounded-lg bg-muted">
-                <img src={img} alt="" loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                <img {...photo(img, "(min-width: 768px) 25vw, 50vw")} alt="" loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
                 <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-4 pt-16 text-lg font-semibold text-white">{label}</span>
               </Link>
             </li>
@@ -80,7 +81,7 @@ export default function Home() {
 
       <section className="container py-12" aria-labelledby="cta-h">
         <div className="grid overflow-hidden rounded-lg border bg-card md:grid-cols-2">
-          <img src="/photos/agent-1.jpg" alt="Agent holding a model house" loading="lazy" className="h-64 w-full object-cover md:h-full" />
+          <img {...photo("/photos/agent-1.jpg", "(min-width: 768px) 50vw, 100vw")} alt="Agent holding a model house" loading="lazy" className="h-64 w-full object-cover md:h-full" />
           <div className="flex flex-col justify-center gap-4 p-8 md:p-12">
             <h2 id="cta-h" className="text-2xl font-bold md:text-3xl">Selling or renting out a property?</h2>
             <p className="text-muted-foreground">Create an agent account, publish your listing and manage every enquiry from one dashboard.</p>

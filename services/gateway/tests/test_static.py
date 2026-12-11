@@ -15,6 +15,10 @@ async def test_serves_frontend_and_keeps_api_routes(tmp_path):
         assert "home" in (await c.get("/properties/some-id")).text  # SPA fallback
         js = await c.get("/assets/a.js")
         assert js.text == "console.log(1)" and "immutable" in js.headers["cache-control"]
+        (tmp_path / "photos").mkdir()
+        (tmp_path / "photos" / "x.jpg").write_bytes(b"jpg")
+        assert "max-age=604800" in (await c.get("/photos/x.jpg")).headers["cache-control"]
+        assert (await c.get("/")).headers["cache-control"] == "no-cache"
         assert "home" in (await c.get("/../../etc/passwd")).text  # never leaves the static root
         assert (await c.get("/health/live")).json()["status"] == "alive"
         assert (await c.get("/api/v1/nope")).status_code == 404

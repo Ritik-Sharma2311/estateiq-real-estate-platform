@@ -3,6 +3,7 @@ import { useState, type KeyboardEvent } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import type { PropertyImage } from "@/types";
+import { photo } from "@/lib/photo";
 import { FALLBACK_IMAGE } from "./PropertyCard";
 
 export function PropertyGallery({ images, title }: { images: PropertyImage[]; title: string }) {
@@ -19,7 +20,7 @@ export function PropertyGallery({ images, title }: { images: PropertyImage[]; ti
   return (
     <section aria-label="Property photos" onKeyDown={onKey}>
       <div className="relative overflow-hidden rounded-xl bg-muted">
-        <img src={current.url} alt={current.alt_text || title} className="aspect-[16/10] w-full object-cover" />
+        <img {...photo(current.url, "(min-width: 1024px) 840px, 100vw")} alt={current.alt_text || title} fetchPriority="high" className="aspect-[16/10] w-full object-cover" />
         {list.length > 1 && (
           <>
             <button type="button" onClick={() => go(-1)} aria-label="Previous photo" className="absolute left-3 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 shadow hover:bg-white">
@@ -39,7 +40,7 @@ export function PropertyGallery({ images, title }: { images: PropertyImage[]; ti
           {list.map((img, i) => (
             <li key={img.id}>
               <button type="button" onClick={() => setIndex(i)} aria-label={`Show photo ${i + 1}`} aria-current={i === index} className={cn("overflow-hidden rounded-lg border-2", i === index ? "border-primary" : "border-transparent opacity-70 hover:opacity-100")}>
-                <img src={img.url} alt="" className="h-16 w-24 object-cover" />
+                <img {...photo(img.url, "96px")} alt="" loading="lazy" className="h-16 w-24 object-cover" />
               </button>
             </li>
           ))}

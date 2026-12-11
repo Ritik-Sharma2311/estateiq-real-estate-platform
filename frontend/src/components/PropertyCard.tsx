@@ -7,6 +7,7 @@ import { bhkLabel, formatArea, formatDistance, formatPrice, titleCase } from "@/
 import { cn } from "@/lib/utils";
 import { useCompare } from "@/stores/compare";
 import type { PropertySummary } from "@/types";
+import { photo } from "@/lib/photo";
 
 interface Props {
   property: PropertySummary;
@@ -33,7 +34,7 @@ export const PropertyCard = memo(function PropertyCard({ property: p, isFavorite
       <Link to={`/properties/${p.id}`} className="block" aria-label={`${p.title}, ${formatPrice(p.price, p.listing_type)}`}>
         <div className="relative aspect-[4/3] overflow-hidden bg-muted">
           <img
-            src={p.primary_image_url ?? FALLBACK_IMAGE}
+            {...photo(p.primary_image_url ?? FALLBACK_IMAGE, "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw")}
             alt={p.images[0]?.alt_text || p.title}
             loading="lazy"
             onError={(e) => {

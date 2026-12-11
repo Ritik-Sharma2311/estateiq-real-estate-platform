@@ -73,8 +73,12 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                 return await call_next(request)
             candidate = (root / path.lstrip("/")).resolve()
             if candidate.is_file() and root in candidate.parents:
-                immutable = path.startswith("/assets/")
-                cache = "public, max-age=31536000, immutable" if immutable else "no-cache"
+                if path.startswith("/assets/"):  # content-hashed file names
+                    cache = "public, max-age=31536000, immutable"
+                elif path.startswith("/photos/"):
+                    cache = "public, max-age=604800"
+                else:
+                    cache = "no-cache"
                 return FileResponse(candidate, headers={"cache-control": cache})
             return FileResponse(root / "index.html", headers={"cache-control": "no-cache"})
 

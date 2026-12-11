@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 import { bhkLabel, formatArea, formatPrice, pricePerSqft, titleCase } from "@/lib/format";
 import { useCompare } from "@/stores/compare";
 import type { PropertyDetail } from "@/types";
+import { photo } from "@/lib/photo";
 
 export default function Compare() {
   useDocumentTitle("Compare properties");
@@ -65,7 +66,7 @@ export default function Compare() {
               {data.map((p) => (
                 <th scope="col" key={p.id} className="relative min-w-[200px] p-4 text-left align-top">
                   <button onClick={() => remove(p.id)} aria-label={`Remove ${p.title} from comparison`} className="absolute right-2 top-2 rounded-full p-1 hover:bg-secondary"><X className="size-4" /></button>
-                  <img src={p.primary_image_url ?? "/photos/exterior-apartment-1.jpg"} alt="" className="mb-3 aspect-[4/3] w-full rounded-lg object-cover" />
+                  <img {...photo(p.primary_image_url ?? "/photos/exterior-apartment-1.jpg", "(min-width: 1024px) 25vw, 50vw")} alt="" loading="lazy" className="mb-3 aspect-[4/3] w-full rounded-lg object-cover" />
                   <Link to={`/properties/${p.id}`} className="text-base font-semibold hover:underline">{p.title}</Link>
                 </th>
               ))}

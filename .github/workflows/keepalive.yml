@@ -1,0 +1,13 @@
+# Pings the free-tier deployment every 10 minutes so it does not go to sleep. Safe to delete.
+name: keepalive
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl -fsS --max-time 90 --retry 3 --retry-delay 10 https://estateiq-8ivf.onrender.com/health/ready

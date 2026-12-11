@@ -97,9 +97,8 @@ Then open <http://localhost:8080> for the app; the gateway answers at <http://lo
 
 ### Live deployment, API base URL and Postman
 
-* Deploy to Render with the included `render.yaml` Blueprint: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#deploy-on-render).
-  It runs as one free web service plus a free Neon PostgreSQL; the service URL is both the live link and the API
-  base URL (add yours here after deploying). Paid multi-service version: `deploy/render-full.yaml`.
+* **Live demo: <https://estateiq-8ivf.onrender.com>** (free hosting: the first load after idle time can take a minute while it wakes up; a scheduled GitHub Action pings it to keep it awake). It runs as one free Render web service with a free Neon PostgreSQL: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#deploy-on-render-free). Paid multi-service version: `deploy/render-full.yaml`.
+* API base URL: the same address, e.g. `https://estateiq-8ivf.onrender.com/api/v1/properties`; health check: `/health/ready`.
 * Postman collection: [`postman/EstateIQ.postman_collection.json`](postman/EstateIQ.postman_collection.json) (44
   requests, `base_url` variable, tokens stored automatically).
 * Health check for uptime monitors: `<gateway url>/health/ready`.
