@@ -31,12 +31,24 @@ pm.test('status is 2xx', () => pm.response.to.be.success);"""
 
 BODIES = {
     ("POST", "/api/v1/auth/login"): {"email": "{{demo_email}}", "password": "{{demo_password}}"},
-    ("POST", "/api/v1/auth/register"): {"full_name": "Demo Visitor", "email": "visitor+{{$timestamp}}@estateiq.demo", "password": "Passw0rd!23"},
+    ("POST", "/api/v1/auth/register"): {
+        "full_name": "Demo Visitor",
+        "email": "visitor+{{$timestamp}}@estateiq.demo",
+        "password": "Passw0rd!23",
+    },
     ("POST", "/api/v1/auth/refresh"): {"refresh_token": "{{refresh_token}}"},
     ("POST", "/api/v1/auth/logout"): {"refresh_token": "{{refresh_token}}"},
     ("POST", "/api/v1/properties/smart-search"): {"query": "3 BHK apartment in Gurugram under 2 crore"},
-    ("POST", "/api/v1/enquiries"): {"property_id": "{{property_id}}", "message": "Is this home still available for a viewing?", "preferred_contact": "EMAIL"},
-    ("POST", "/api/v1/enquiries/contact"): {"name": "Demo Visitor", "email": "visitor@estateiq.demo", "message": "I have a question about listing homes."},
+    ("POST", "/api/v1/enquiries"): {
+        "property_id": "{{property_id}}",
+        "message": "Is this home still available for a viewing?",
+        "preferred_contact": "EMAIL",
+    },
+    ("POST", "/api/v1/enquiries/contact"): {
+        "name": "Demo Visitor",
+        "email": "visitor@estateiq.demo",
+        "message": "I have a question about listing homes.",
+    },
     ("PATCH", "/api/v1/enquiries/{enquiry_id}/status"): {"status": "CONTACTED"},
     ("PATCH", "/api/v1/users/me"): {"full_name": "Demo Consumer"},
     ("PATCH", "/api/v1/properties/{property_id}"): {"price": 9500000},
@@ -73,7 +85,10 @@ def build_item(service: str, method: str, path: str, op: dict) -> dict:
     headers: list[dict] = []
     request = {"method": method, "header": headers, "url": url, "description": op.get("summary", "")}
     if op.get("security"):
-        request["auth"] = {"type": "bearer", "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]}
+        request["auth"] = {
+            "type": "bearer",
+            "bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}],
+        }
     body = BODIES.get((method, path))
     if body is not None:
         headers.append({"key": "Content-Type", "value": "application/json"})
@@ -104,8 +119,24 @@ def main() -> None:
             "item": [
                 {
                     "name": "GET /health/ready — gateway readiness",
-                    "request": {"method": "GET", "header": [], "url": {"raw": "{{base_url}}/health/ready", "host": ["{{base_url}}"], "path": ["health", "ready"]}},
-                    "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('gateway is ready', () => pm.response.to.have.status(200));"]}}],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/health/ready",
+                            "host": ["{{base_url}}"],
+                            "path": ["health", "ready"],
+                        },
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": ["pm.test('gateway is ready', () => pm.response.to.have.status(200));"],
+                            },
+                        }
+                    ],
                 }
             ],
         }
