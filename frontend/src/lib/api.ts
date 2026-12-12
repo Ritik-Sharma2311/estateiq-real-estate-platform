@@ -59,23 +59,25 @@ interface Options {
   params?: Params;
   body?: unknown;
   form?: FormData;
+  raw?: Blob; // sent as is (e.g. a recorded utterance)
   auth?: boolean;
   signal?: AbortSignal;
 }
 
 export async function api<T>(path: string, opts: Options = {}, retried = false): Promise<T> {
-  const { method = "GET", params, body, form, auth = true, signal } = opts;
+  const { method = "GET", params, body, form, raw, auth = true, signal } = opts;
   const headers: Record<string, string> = {};
   const token = useAuth.getState().accessToken;
   if (auth && token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (raw) headers["Content-Type"] = raw.type || "application/octet-stream";
 
   let res: Response;
   try {
     res = await fetch(`${path}${buildQuery(params)}`, {
       method,
       headers,
-      body: form ?? (body !== undefined ? JSON.stringify(body) : undefined),
+      body: raw ?? form ?? (body !== undefined ? JSON.stringify(body) : undefined),
       signal,
     });
   } catch (err) {

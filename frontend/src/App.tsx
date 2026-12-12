@@ -16,6 +16,7 @@ import { AdminLayout } from "@/pages/admin/AdminLayout";
 import AdminOverview from "@/pages/admin/AdminOverview";
 import AdminProperties from "@/pages/admin/AdminProperties";
 import AdminListingStatus from "@/pages/admin/AdminListingStatus";
+import { AdminMaya } from "@/pages/admin/AdminMaya";
 import { AdminEnquiries, AdminUsers } from "@/pages/admin/AdminUsersEnquiries";
 
 export const queryClient = new QueryClient({
@@ -64,6 +65,7 @@ export function AppRoutes() {
             <Route path="properties" element={<AdminProperties />} />
             <Route path="listing-status" element={<AdminListingStatus />} />
             <Route path="enquiries" element={<AdminEnquiries />} />
+            <Route path="maya" element={<AdminMaya />} />
             <Route element={<ProtectedRoute roles={["ADMIN"]} />}>
               <Route path="users" element={<AdminUsers />} />
             </Route>

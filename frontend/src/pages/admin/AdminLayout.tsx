@@ -1,4 +1,4 @@
-import { Building2, KanbanSquare, LayoutDashboard, MessageSquare, Users } from "lucide-react";
+import { Bot, Building2, KanbanSquare, LayoutDashboard, MessageSquare, Users } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/stores/auth";
@@ -10,6 +10,7 @@ export function AdminLayout() {
     { to: "/admin/properties", label: "Properties", icon: Building2 },
     { to: "/admin/listing-status", label: "Listing status", icon: KanbanSquare },
     { to: "/admin/enquiries", label: "Enquiries", icon: MessageSquare },
+    { to: "/admin/maya", label: "Maya (AI calls)", icon: Bot },
     ...(user.role === "ADMIN" ? [{ to: "/admin/users", label: "Users", icon: Users }] : []),
   ];
   return (

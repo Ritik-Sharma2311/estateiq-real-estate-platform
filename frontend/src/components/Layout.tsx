@@ -2,6 +2,7 @@ import { ArrowLeftRight, Bell, LayoutDashboard, LogOut, Menu, ShieldCheck, X } f
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { Maya } from "@/components/Maya";
 import { useUnreadCount } from "@/hooks/queries";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -172,6 +173,7 @@ export function Layout() {
         <Outlet />
       </main>
       <Footer />
+      <Maya />
       <CompareTray />
     </div>
   );

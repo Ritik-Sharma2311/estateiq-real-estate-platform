@@ -379,6 +379,9 @@ class MayaAgent:
         return await self._search_with(session, t, f)
 
     async def _search_with(self, session: AsyncSession, t: Turn, f: SmartSearchFilters) -> dict:
+        if f.listing_type is None and (f.max_price or f.min_price):
+            # "under 2 crore" means buying and "under 40 thousand" means renting; never mix the two scales
+            f = f.model_copy(update={"listing_type": "SALE" if (f.max_price or f.min_price) >= 500_000 else "RENT"})
         params = SearchParams(
             q=f.q,
             listing_type=f.listing_type,
@@ -551,6 +554,9 @@ class MayaAgent:
             if answer.get("answer"):
                 return answer["answer"]
             return "That isn't in the listing details. I've noted it for our team, and they can confirm. Shall I take your number?"
+
+        if QUESTION_RE.search(text) and not state.get("focus"):
+            return "Which home do you mean? Tell me what you're looking for, like 2 BHK in Dwarka, and I'll check."
 
         if re.search(r"\b(hi|hello|hey|namaste)\b", text, re.I):
             return GREETING

@@ -350,3 +350,17 @@ async def test_voice_is_off_without_a_key_and_rejects_tiny_clips(client, app, se
     use_voice(app, settings)
     tiny = await client.post("/api/v1/agent/voice-turn", content=b"abc", headers={"content-type": "audio/webm"})
     assert tiny.status_code == 400
+
+
+async def test_price_scale_decides_between_buying_and_renting(client, make_property):
+    await make_property(listing_type="SALE", price=9_000_000, title="Sale flat", bedrooms=3)
+    await make_property(listing_type="RENT", price=30_000, title="Rent flat", bedrooms=3)
+    sale = await say(client, "3 bhk apartment in dwarka under 2 crore")
+    assert [r["title"] for r in sale["results"]] == ["Sale flat"]
+    rent = await say(client, "3 bhk apartment in dwarka under 40 thousand")
+    assert [r["title"] for r in rent["results"]] == ["Rent flat"]
+
+
+async def test_a_question_with_no_listing_in_mind_asks_which_one_instead_of_giving_up(client):
+    body = await say(client, "how much does it cost?")
+    assert "Which home" in body["reply"] and body["handoff"] is False

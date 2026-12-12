@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeftRight, Bath, BedDouble, CalendarClock, Eye, Heart, MapPin, Maximize, Sofa, UserRound } from "lucide-react";
+import { ArrowLeftRight, Bath, Bot, BedDouble, CalendarClock, Eye, Heart, MapPin, Maximize, MessageCircle, Sofa, UserRound } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useLocation, useParams } from "react-router-dom";
@@ -21,12 +21,51 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useDocumentTitle, useFavoriteToggle } from "@/hooks/queries";
 import { api, ApiError, errorMessage } from "@/lib/api";
 import { bhkLabel, formatArea, formatDate, formatPrice, pricePerSqft, titleCase } from "@/lib/format";
-import { enquirySchema, type EnquiryValues } from "@/lib/schemas";
+import { enquirySchema, guestEnquirySchema, type EnquiryValues, type GuestEnquiryValues } from "@/lib/schemas";
 import { useAuth } from "@/stores/auth";
 import { useCompare } from "@/stores/compare";
-import type { EnquiryDetail, PropertyDetail as Detail, PropertySummary } from "@/types";
+import type { Enquiry, EnquiryDetail, MayaChannels, PropertyDetail as Detail, PropertySummary } from "@/types";
 
 const PropertyMap = lazy(() => import("@/components/PropertyMap"));
+
+function GuestEnquiry({ property }: { property: Detail }) {
+  const form = useForm<GuestEnquiryValues>({ resolver: zodResolver(guestEnquirySchema), defaultValues: { name: "", phone: "" } });
+  const mutation = useMutation({
+    mutationFn: (v: GuestEnquiryValues) => api<Enquiry>("/api/v1/enquiries/guest", { method: "POST", auth: false, body: { property_id: property.id, name: v.name, phone: v.phone, source: "WEB" } }),
+    onError: (err) => toast.error(errorMessage(err)),
+  });
+  if (mutation.isSuccess) {
+    return <p className="rounded-lg bg-emerald-50 p-4 text-sm text-emerald-900" data-testid="guest-enquiry-done">Thanks {form.getValues("name").split(" ")[0]}! {property.agent_name} will call you on {form.getValues("phone")}.</p>;
+  }
+  return (
+    <form onSubmit={form.handleSubmit((v) => mutation.mutate(v))} className="space-y-3" noValidate data-testid="guest-enquiry">
+      <p className="text-sm text-muted-foreground">No account needed. Leave your number and the agent will call you back.</p>
+      <div>
+        <Label htmlFor="guest-name">Your name</Label>
+        <Input id="guest-name" autoComplete="name" aria-invalid={!!form.formState.errors.name} {...form.register("name")} />
+        <FieldError message={form.formState.errors.name?.message} />
+      </div>
+      <div>
+        <Label htmlFor="guest-phone">Phone number</Label>
+        <Input id="guest-phone" type="tel" autoComplete="tel" aria-invalid={!!form.formState.errors.phone} {...form.register("phone")} />
+        <FieldError message={form.formState.errors.phone?.message} />
+      </div>
+      <Button type="submit" className="w-full" disabled={mutation.isPending}>{mutation.isPending ? "Sending…" : "Request a call back"}</Button>
+    </form>
+  );
+}
+
+function QuickChannels({ property }: { property: Detail }) {
+  const { data } = useQuery({ queryKey: ["maya-channels"], queryFn: () => api<MayaChannels>("/api/v1/agent/channels", { auth: false }), staleTime: 300_000 });
+  const text = encodeURIComponent(`Hi, I'm interested in "${property.title}" (${window.location.origin}/properties/${property.id}). Is it still available?`);
+  const wa = `https://wa.me/${data?.whatsapp_number ?? ""}?text=${text}`;
+  return (
+    <div className="mt-4 grid gap-2 border-t pt-4">
+      <Button variant="outline" className="w-full" asChild><a href={wa} target="_blank" rel="noreferrer" data-testid="whatsapp-enquiry"><MessageCircle /> Chat on WhatsApp</a></Button>
+      <Button variant="outline" className="w-full" onClick={() => window.dispatchEvent(new Event("open-maya"))} data-testid="talk-to-maya"><Bot /> Ask Maya about this home</Button>
+    </div>
+  );
+}
 
 function EnquiryCard({ property }: { property: Detail }) {
   const user = useAuth((s) => s.user);
@@ -53,9 +92,8 @@ function EnquiryCard({ property }: { property: Detail }) {
           <p className="rounded-lg bg-secondary p-4 text-sm">This listing is {titleCase(property.status).toLowerCase()} and no longer accepting enquiries.</p>
         ) : !user ? (
           <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">Sign in to send an enquiry and track the agent&apos;s response.</p>
-            <Button className="w-full" asChild><Link to="/login" state={{ from: location.pathname }}>Sign in to enquire</Link></Button>
-            <Button variant="outline" className="w-full" asChild><Link to="/register" state={{ from: location.pathname }}>Create an account</Link></Button>
+            <GuestEnquiry property={property} />
+            <p className="text-center text-xs text-muted-foreground">Want to track replies and book viewings? <Link className="underline" to="/register" state={{ from: location.pathname }}>Create a free account</Link> or <Link className="underline" to="/login" state={{ from: location.pathname }}>sign in</Link>.</p>
           </div>
         ) : user.role !== "CONSUMER" ? (
           <p className="rounded-lg bg-secondary p-4 text-sm">Enquiries are submitted from consumer accounts. You are signed in as {titleCase(user.role)}.</p>
@@ -85,6 +123,7 @@ function EnquiryCard({ property }: { property: Detail }) {
             <Button type="submit" className="w-full" disabled={mutation.isPending}>{mutation.isPending ? "Sending…" : "Send enquiry"}</Button>
           </form>
         )}
+        {!closed && <QuickChannels property={property} />}
       </CardContent>
     </Card>
   );

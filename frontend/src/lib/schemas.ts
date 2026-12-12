@@ -24,6 +24,11 @@ export const enquirySchema = z.object({
   preferred_contact: z.enum(["EMAIL", "PHONE"]),
 });
 
+export const guestEnquirySchema = z.object({
+  name: z.string().trim().min(2, "Enter your name").max(120),
+  phone: z.string().trim().regex(/^\+?[0-9 -]{7,18}$/, "Enter a valid phone number"),
+});
+
 export const contactSchema = z.object({
   name: z.string().trim().min(2, "Enter your name"),
   email: z.string().email("Enter a valid email address"),
@@ -64,6 +69,7 @@ export const appointmentSchema = z.object({
 export type LoginValues = z.infer<typeof loginSchema>;
 export type RegisterValues = z.infer<typeof registerSchema>;
 export type EnquiryValues = z.infer<typeof enquirySchema>;
+export type GuestEnquiryValues = z.infer<typeof guestEnquirySchema>;
 export type ContactValues = z.infer<typeof contactSchema>;
 export type ProfileValues = z.infer<typeof profileSchema>;
 export type PropertyValues = z.infer<typeof propertySchema>;

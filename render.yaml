@@ -14,7 +14,15 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
-      - key: XAI_API_KEY         # optional; Smart Search uses its rules fallback without it
+      - key: XAI_API_KEY         # optional language-model key (Groq or any OpenAI-compatible provider)
+        sync: false              # without it Smart Search and the assistant use their rule-based fallbacks
+      - key: XAI_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: XAI_MODEL
+        value: llama-3.3-70b-versatile
+      - key: DEEPGRAM_API_KEY    # optional; switches on the spoken "call" with the assistant
+        sync: false
+      - key: WHATSAPP_NUMBER     # optional; digits only with country code, e.g. 919876543210
         sync: false
       - key: SEED_DEMO_DATA
         value: "1"

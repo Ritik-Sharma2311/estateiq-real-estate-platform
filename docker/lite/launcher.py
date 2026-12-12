@@ -195,6 +195,7 @@ def main() -> None:
     os.environ.setdefault("PROPERTY_SERVICE_URL", "http://127.0.0.1:8001")
     os.environ.setdefault("USER_URL", "http://127.0.0.1:8002")
     os.environ.setdefault("ENQUIRY_URL", "http://127.0.0.1:8003")
+    os.environ.setdefault("ENQUIRY_SERVICE_URL", "http://127.0.0.1:8003")
     os.environ.setdefault("NOTIFICATION_URL", "http://127.0.0.1:8004")
     os.environ.setdefault("DB_POOL_SIZE", "2")
     os.environ.setdefault("DB_MAX_OVERFLOW", "2")

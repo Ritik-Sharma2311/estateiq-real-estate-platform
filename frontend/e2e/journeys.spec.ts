@@ -197,3 +197,76 @@ test.describe("admin console", () => {
     await expect(dialog.getByTestId("copilot-reply")).not.toBeEmpty();
   });
 });
+
+test.describe("no sign-in needed", () => {
+  test("13. a visitor enquires with just a name and phone, and the agent sees it", async ({ page }) => {
+    await page.goto("/properties");
+    await page.getByTestId("results").getByRole("link").first().click();
+    await expect(page.getByTestId("guest-enquiry")).toBeVisible();
+    await page.getByLabel("Your name").fill("Walter Visitor");
+    await page.getByLabel("Phone number").fill("98765 43210");
+    await page.getByRole("button", { name: "Request a call back" }).click();
+    await expect(page.getByTestId("guest-enquiry-done")).toContainText("Walter");
+
+    await login(page, "admin@estateiq.demo");
+    await page.getByRole("navigation", { name: "Console" }).getByRole("link", { name: "Enquiries" }).click();
+    const row = page.getByTestId("enquiry-admin-row").filter({ hasText: "Walter Visitor" }).first();
+    await expect(row).toContainText("9876543210".slice(0, 5));
+    await expect(row.getByTestId("enquiry-source")).toContainText("via web");
+  });
+
+  test("14. every listing has a WhatsApp enquiry link with the listing in the message", async ({ page }) => {
+    await page.goto("/properties");
+    await page.getByTestId("results").getByRole("link").first().click();
+    const title = (await page.getByRole("heading", { level: 1 }).innerText()).trim();
+    const href = await page.getByTestId("whatsapp-enquiry").getAttribute("href");
+    expect(href).toMatch(/^https:\/\/wa\.me\/\d*\?text=/);
+    expect(decodeURIComponent(href!)).toContain(title);
+  });
+});
+
+test.describe("Maya, the AI sales assistant", () => {
+  test("15. finds real flats, takes a lead without signup, hands over to a person, and the console shows it", async ({ page }) => {
+    await page.goto("/");
+    await page.getByTestId("maya-open").click();
+    await page.getByTestId("maya-input").fill("3 BHK apartment in Gurugram under 3 crore");
+    await page.getByTestId("maya-input").press("Enter");
+    await expect(page.getByTestId("maya-listing").first()).toBeVisible();
+    await expect(page.getByTestId("maya-meta").first()).toContainText(/open flats? match/);
+    const link = page.getByTestId("maya-listing").first();
+    expect(await link.getAttribute("href")).toMatch(/\/properties\/[0-9a-f-]{36}/);
+
+    await page.getByTestId("maya-input").fill("I want to talk to a human");
+    await page.getByTestId("maya-input").press("Enter");
+    await expect(page.getByText("A teammate has been asked to call you back.")).toBeVisible();
+    await page.getByTestId("maya-input").fill("my name is Ravi Kumar and my number is 98765 12345");
+    await page.getByTestId("maya-input").press("Enter");
+    await expect(page.getByTestId("maya-msg-maya").last()).toContainText("Ravi");
+    await expect(page.getByTestId("maya-meta").last()).toContainText("lead saved");
+
+    await login(page, "admin@estateiq.demo");
+    await page.getByRole("navigation", { name: "Console" }).getByRole("link", { name: "Maya (AI calls)" }).click();
+    await page.getByTestId("maya-tab-queue").click();
+    const row = page.getByTestId("maya-call-row").filter({ hasText: "Ravi Kumar" }).first();
+    await expect(row).toContainText("Needs a person");
+    await row.getByRole("button", { name: "Transcript" }).click();
+    const transcript = page.getByTestId("maya-transcript");
+    await expect(transcript).toContainText("3 BHK apartment in Gurugram");
+    await expect(transcript).toContainText("search_flats");
+    await row.getByRole("button", { name: "Done" }).click();
+    await expect(page.getByTestId("maya-call-row").filter({ hasText: "Ravi Kumar" })).toHaveCount(0);
+  });
+
+  test("16. unanswerable questions land in the knowledge gaps list", async ({ page }) => {
+    await page.goto("/");
+    await page.getByTestId("maya-open").click();
+    const question = `a 9 BHK villa in Gurugram under 10 lakh number ${Date.now()}`;
+    await page.getByTestId("maya-input").fill(question);
+    await page.getByTestId("maya-input").press("Enter");
+    await expect(page.getByTestId("maya-msg-maya").last()).toContainText("couldn't find");
+    await login(page, "admin@estateiq.demo");
+    await page.getByRole("navigation", { name: "Console" }).getByRole("link", { name: "Maya (AI calls)" }).click();
+    await page.getByTestId("maya-tab-gaps").click();
+    await expect(page.getByTestId("maya-gap").filter({ hasText: "number" }).first()).toBeVisible();
+  });
+});

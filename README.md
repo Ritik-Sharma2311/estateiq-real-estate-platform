@@ -24,6 +24,15 @@ A full-stack real-estate marketplace for Delhi NCR built as **four independent F
 
 Besides Smart Search, listing pages have **Ask this property** (retrieval-augmented answers with cited sources, and an honest "not in the listing" when it is not), a **price check** (comparable listings, median and verdict computed in code, the model only explains it) and agents get an **enquiry copilot** (lead score with reasons, summary and reply draft). Each has a no-model fallback. Details and limits: [docs/AI_FEATURES.md](docs/AI_FEATURES.md). `python scripts/smoke_test.py <url>` tests the whole thing end to end.
 
+### Maya, the AI sales assistant (voice and chat)
+
+A floating assistant on every page. Press **Connect a call** and talk, or type. Maya searches the live listings with tools (filters plus listing Q&A), answers only from what the tools return, and never invents a flat or a price. She takes a name and number and saves a **lead without any sign-in**, hands over to a person when asked or when she is stuck, and logs every question she could not answer as a **knowledge gap**. Staff see calls with transcripts, the human queue, leads and gaps under *Maya (AI calls)* in the console.
+
+- Visitors never need an account to enquire: a name and phone number is enough, and every listing has a **Chat on WhatsApp** button (set `WHATSAPP_NUMBER` to your business number).
+- Language model: any OpenAI-compatible API with tool calling (`XAI_API_KEY`, `XAI_BASE_URL`, `XAI_MODEL`; the Groq `llama-3.3-70b-versatile` settings are in `render.yaml`, with `llama-3.1-8b-instant` as the rate-limit fallback). Without a key, a rule-based path handles the same tools.
+- Voice: Deepgram speech-to-text and text-to-speech when `DEEPGRAM_API_KEY` is set; otherwise the browser's own speech engine (Chrome). It is a browser call, not a phone number.
+- Search is filters plus full-text keywords; there is no vector database.
+
 ### Smart Search and LLM usage
 
 The search bar accepts requests like *"3 BHK apartment in Gurugram under 2 crore"*. The property service sends the text to **xAI Grok** (`grok-3-mini` by default, chat-completions API, JSON output) and validates the reply against a strict schema before turning it into filters. Every call is recorded in an `llm_usage` table (model, prompt / completion tokens, latency, outcome), and the admin overview shows the totals.

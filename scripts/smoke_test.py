@@ -210,6 +210,39 @@ def main() -> None:
         s, _ = call("GET", "/api/v1/properties/admin/smart-search-usage", token=token) if token else (403, None)
         check("usage panel is closed to consumers", s == 403)
 
+    # 8. no-signin enquiry and the Maya sales assistant
+    first = items[0] if items else None
+    if first:
+        s, lead = call(
+            "POST",
+            "/api/v1/enquiries/guest",
+            {"name": "Smoke Guest", "phone": "9000011122", "property_id": first["id"], "source": "WHATSAPP"},
+        )
+        check(
+            "Guest enquiry: a visitor with only a name and phone can enquire",
+            s == 201 and lead["contact_email"] is None and lead["source"] == "WHATSAPP",
+            str(lead),
+        )
+    s, turn = call(
+        "POST", "/api/v1/agent/message", {"text": "3 BHK apartment in Gurugram under 3 crore", "channel": "VOICE"}
+    )
+    check(
+        "Maya: finds listings that exist and reports the search time",
+        s == 200 and turn["matches"] is not None and turn["search_ms"] is not None and turn["call_id"],
+        str(turn),
+    )
+    s, human = call("POST", "/api/v1/agent/message", {"text": "I want to talk to a human", "call_id": turn["call_id"]})
+    check("Maya: asking for a person queues the call", s == 200 and human["handoff"] is True, str(human))
+    s, _ = call("GET", "/api/v1/agent/admin/overview")
+    check("Maya dashboard needs a login", s == 401)
+    if admin:
+        s, overview = call("GET", "/api/v1/agent/admin/overview", token=admin)
+        check(
+            "Maya dashboard counts the conversation and the queue",
+            s == 200 and overview["calls"] >= 1 and overview["human_queue"] >= 1,
+            str(overview),
+        )
+
     failed = [name for ok, name in results if not ok]
     print(f"\n{len(results) - len(failed)}/{len(results)} checks passed")
     if failed:

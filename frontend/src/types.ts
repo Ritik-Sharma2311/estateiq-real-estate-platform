@@ -86,7 +86,8 @@ export interface AppointmentWithEnquiry extends Appointment { property_title: st
 export interface Enquiry {
   id: string; kind: "PROPERTY" | "GENERAL"; consumer_id: string | null; agent_id: string | null; property_id: string | null;
   property_title: string | null; property_locality: string | null; property_image_url: string | null;
-  contact_name: string; contact_email: string; contact_phone: string | null; preferred_contact: string; message: string;
+  contact_name: string; contact_email: string | null; contact_phone: string | null; preferred_contact: string; message: string;
+  source: "WEB" | "WHATSAPP" | "VOICE" | "CHAT"; budget: string | null;
   status: EnquiryStatus; created_at: string; updated_at: string;
 }
 export interface EnquiryDetail extends Enquiry { history: HistoryEntry[]; appointments: Appointment[] }
@@ -120,3 +121,25 @@ export interface Copilot {
   lead: { score: number; level: "hot" | "warm" | "cold"; reasons: string[] };
   summary: string | null; suggested_reply: string | null; source: "model" | "template" | "unavailable";
 }
+
+export interface MayaListing {
+  id: string; title: string; locality: string; listing_type: "SALE" | "RENT"; property_type: string; bedrooms: number;
+  area_sqft: number; price: number; price_spoken: string; furnishing: string; image: string | null;
+}
+export interface MayaTurn {
+  call_id: string; reply: string; results: MayaListing[]; handoff: boolean; lead_saved: boolean; source: "model" | "rules";
+  took_ms: number; search_ms: number | null; matches: number | null; tools: string[];
+}
+export interface MayaVoiceTurn extends MayaTurn { transcript: string; audio_base64: string | null; audio_mime: string | null; stt_ms: number; tts_ms: number }
+export interface MayaChannels { whatsapp_number: string | null; voice: boolean; model: boolean }
+export interface MayaOverview { calls: number; voice_calls: number; leads: number; human_queue: number; open_gaps: number }
+export interface MayaCall {
+  id: string; channel: "VOICE" | "CHAT"; status: "ACTIVE" | "ENDED"; turns: number; handoff: boolean; handoff_reason: string | null;
+  handoff_resolved: boolean; caller_name: string | null; caller_phone: string | null; lead_enquiry_id: string | null;
+  started_at: string; ended_at: string | null; last_message: string | null;
+}
+export interface MayaCallDetail extends MayaCall {
+  transcript: { role: "customer" | "maya"; text: string; ms?: number; tools?: string[] }[];
+  gaps: { id: string; question: string; reason: string }[];
+}
+export interface MayaGap { id: string; call_id: string | null; question: string; reason: string; created_at: string }
