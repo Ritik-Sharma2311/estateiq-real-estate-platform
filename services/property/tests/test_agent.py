@@ -272,6 +272,7 @@ def use_voice(app, settings, *, transcript="three bhk in dwarka", stt_status=200
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/v1/listen":
             seen["stt"] = {
+                "url": str(request.url),
                 "query": dict(request.url.params),
                 "auth": request.headers["authorization"],
                 "bytes": len(request.content),
@@ -364,3 +365,23 @@ async def test_price_scale_decides_between_buying_and_renting(client, make_prope
 async def test_a_question_with_no_listing_in_mind_asks_which_one_instead_of_giving_up(client):
     body = await say(client, "how much does it cost?")
     assert "Which home" in body["reply"] and body["handoff"] is False
+
+
+async def test_unknown_place_names_are_reported_not_silently_dropped(client, app, settings, make_property):
+    await make_property(title="Somewhere in Dwarka")
+    handler, seen = model_says(
+        {"content": "", "tool_calls": [tool_call("search_flats", {"locality": ["Atlantis"]})]},
+        {"content": "We have no area called Atlantis. We do have Dwarka and Noida."},
+    )
+    use_model(app, settings, handler)
+    body = await say(client, "something in atlantis")
+    tool_message = next(m for m in seen[1]["messages"] if m["role"] == "tool")
+    assert "Atlantis" in tool_message["content"] and "Dwarka" in tool_message["content"]
+    assert body["reply"].startswith("We have no area")
+
+
+async def test_speech_recognition_is_hinted_with_place_names(client, app, settings, make_property):
+    await make_property()
+    seen = use_voice(app, settings)
+    await speak_to_maya(client)
+    assert "keyterm=Dwarka" in seen["stt"]["url"] and "keyterm=BHK" in seen["stt"]["url"]

@@ -19,7 +19,7 @@ services:
       - key: XAI_BASE_URL
         value: https://api.groq.com/openai/v1
       - key: XAI_MODEL
-        value: llama-3.3-70b-versatile
+        value: openai/gpt-oss-120b
       - key: DEEPGRAM_API_KEY    # optional; switches on the spoken "call" with the assistant
         sync: false
       - key: WHATSAPP_NUMBER     # optional; digits only with country code, e.g. 919876543210

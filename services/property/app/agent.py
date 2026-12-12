@@ -230,6 +230,7 @@ class MayaAgent:
         self.settings, self.client, self.sessionmaker = settings, client, sessionmaker
         self.service_factory, self.assistant = service_factory, assistant
         self.http = http or httpx.AsyncClient(timeout=6)
+        self._keyterms: list[str] | None = None
 
     # ---- public API ------------------------------------------------------------------------------
     async def turn(self, call_id: uuid.UUID | None, text: str, channel: str = "CHAT") -> TurnResult:
@@ -360,12 +361,14 @@ class MayaAgent:
         localities = await self._localities(session)
         slugs = {slug for _, slug in localities}
         by_name = {name.lower(): slug for name, slug in localities}
-        wanted = []
+        wanted, unknown = [], []
         for raw in args.get("locality") or []:
             key = str(raw).strip().lower()
             slug = by_name.get(key) or (key.replace(" ", "-") if key.replace(" ", "-") in slugs else None)
             if slug:
                 wanted.append(slug)
+            elif key:
+                unknown.append(str(raw))
         f = SmartSearchFilters(
             listing_type=args.get("listing_type") if args.get("listing_type") in ("SALE", "RENT") else None,
             property_type=[p for p in args.get("property_type") or [] if p],
@@ -376,7 +379,22 @@ class MayaAgent:
             furnishing_status=args.get("furnishing_status") or None,
             q=(str(args["keywords"])[:100] if args.get("keywords") else None),
         )
-        return await self._search_with(session, t, f)
+        result = await self._search_with(session, t, f)
+        if unknown:
+            result["unknown_localities"] = unknown
+            result["note"] = (
+                f"We have no area called {', '.join(unknown)}; the search ignored it. Say so and offer one of: "
+                + ", ".join(name for name, _ in sorted(localities))
+            )
+        return result
+
+    async def keyterms(self) -> list[str]:
+        """Words speech recognition tends to mishear (place names, BHK); sent to Deepgram as a hint."""
+        if self._keyterms is None:
+            async with self.sessionmaker() as session:
+                names = [name for name, _ in await self._localities(session)]
+            self._keyterms = ["BHK", "crore", "lakh", *names][:40]
+        return self._keyterms
 
     async def _search_with(self, session: AsyncSession, t: Turn, f: SmartSearchFilters) -> dict:
         if f.listing_type is None and (f.max_price or f.min_price):

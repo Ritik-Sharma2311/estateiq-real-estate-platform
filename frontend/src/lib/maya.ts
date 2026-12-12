@@ -6,7 +6,7 @@ export interface Message { role: "customer" | "maya"; text: string; results?: Ma
 export type CallState = "off" | "listening" | "thinking" | "speaking";
 
 const VOICE_LEVEL = 0.025; // how loud counts as speech (0-1)
-const SILENCE_MS = 1100; // quiet this long after speaking = the sentence is over
+const SILENCE_MS = 900; // quiet this long after speaking = the sentence is over
 const MAX_UTTERANCE_MS = 20_000;
 
 type SpeechRecognitionCtor = new () => {

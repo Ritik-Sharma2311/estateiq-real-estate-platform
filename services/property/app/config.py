@@ -25,13 +25,14 @@ class Settings(ServiceSettings):
     xai_model: str = "grok-3-mini"
     llm_timeout_seconds: float = 8.0
     # Fast model used when the main one is rate limited (any OpenAI-compatible provider, e.g. Groq).
-    llm_fallback_model: str = "llama-3.1-8b-instant"
+    llm_fallback_model: str = "openai/gpt-oss-20b"
+    llm_reasoning_effort: str = "low"  # only used by reasoning models such as gpt-oss
 
     # Sales assistant ("Maya"): voice through Deepgram, leads go to the Enquiry service.
     deepgram_api_key: str = ""
     deepgram_base_url: str = "https://api.deepgram.com"
     deepgram_stt_model: str = "nova-3"
-    deepgram_tts_model: str = "aura-2-thalia-en"
+    deepgram_tts_model: str = "aura-asteria-en"  # Aura 1: the whole reply in ~0.4s; Aura 2 streams at playback speed
     deepgram_language: str = "en-IN"
     enquiry_service_url: str = "http://localhost:8003"
     whatsapp_number: str = ""  # digits only, e.g. 919876543210; the "chat on WhatsApp" button hides without it

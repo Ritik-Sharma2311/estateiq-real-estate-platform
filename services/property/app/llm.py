@@ -132,6 +132,10 @@ class GrokClient:
     def configured(self) -> bool:
         return bool(self.settings.xai_api_key)
 
+    def _extra(self, model: str) -> dict:
+        """Reasoning models (e.g. gpt-oss on Groq) think before answering; keep that short so replies stay fast."""
+        return {"reasoning_effort": self.settings.llm_reasoning_effort} if "gpt-oss" in model else {}
+
     async def complete_json(self, system: str, user: str) -> tuple[dict, dict]:
         response = await self.http.post(
             f"{self.settings.xai_base_url}/chat/completions",
@@ -139,7 +143,8 @@ class GrokClient:
             json={
                 "model": self.settings.xai_model,
                 "temperature": 0,
-                "max_tokens": 400,
+                "max_tokens": 600,
+                **self._extra(self.settings.xai_model),
                 "response_format": {"type": "json_object"},
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             },
@@ -156,7 +161,8 @@ class GrokClient:
             json={
                 "model": self.settings.xai_model,
                 "temperature": 0.2,
-                "max_tokens": max_tokens,
+                "max_tokens": max(max_tokens, 400) if "gpt-oss" in self.settings.xai_model else max_tokens,
+                **self._extra(self.settings.xai_model),
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             },
         )
@@ -171,8 +177,9 @@ class GrokClient:
         payload: dict = {
             "model": model or self.settings.xai_model,
             "temperature": 0.2,
-            "max_tokens": max_tokens,
+            "max_tokens": max(max_tokens, 500) if "gpt-oss" in (model or self.settings.xai_model) else max_tokens,
             "messages": messages,
+            **self._extra(model or self.settings.xai_model),
         }
         if tools:
             payload["tools"] = tools

@@ -29,7 +29,7 @@ Besides Smart Search, listing pages have **Ask this property** (retrieval-augmen
 A floating assistant on every page. Press **Connect a call** and talk, or type. Maya searches the live listings with tools (filters plus listing Q&A), answers only from what the tools return, and never invents a flat or a price. She takes a name and number and saves a **lead without any sign-in**, hands over to a person when asked or when she is stuck, and logs every question she could not answer as a **knowledge gap**. Staff see calls with transcripts, the human queue, leads and gaps under *Maya (AI calls)* in the console.
 
 - Visitors never need an account to enquire: a name and phone number is enough, and every listing has a **Chat on WhatsApp** button (set `WHATSAPP_NUMBER` to your business number).
-- Language model: any OpenAI-compatible API with tool calling (`XAI_API_KEY`, `XAI_BASE_URL`, `XAI_MODEL`; the Groq `llama-3.3-70b-versatile` settings are in `render.yaml`, with `llama-3.1-8b-instant` as the rate-limit fallback). Without a key, a rule-based path handles the same tools.
+- Language model: any OpenAI-compatible API with tool calling (`XAI_API_KEY`, `XAI_BASE_URL`, `XAI_MODEL`; the Groq settings in `render.yaml` use `openai/gpt-oss-120b`, with `openai/gpt-oss-20b` as the rate-limit fallback). Without a key, a rule-based path handles the same tools.
 - Voice: Deepgram speech-to-text and text-to-speech when `DEEPGRAM_API_KEY` is set; otherwise the browser's own speech engine (Chrome). It is a browser call, not a phone number.
 - Search is filters plus full-text keywords; there is no vector database.
 

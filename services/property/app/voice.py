@@ -37,16 +37,17 @@ class DeepgramClient:
     def _headers(self) -> dict[str, str]:
         return {"Authorization": f"Token {self.settings.deepgram_api_key}"}
 
-    async def transcribe(self, audio: bytes, content_type: str) -> str:
+    async def transcribe(self, audio: bytes, content_type: str, keyterms: list[str] | None = None) -> str:
         try:
             response = await self.http.post(
                 f"{self.settings.deepgram_base_url}/v1/listen",
-                params={
-                    "model": self.settings.deepgram_stt_model,
-                    "language": self.settings.deepgram_language,
-                    "smart_format": "true",
-                    "punctuate": "true",
-                },
+                params=[
+                    ("model", self.settings.deepgram_stt_model),
+                    ("language", self.settings.deepgram_language),
+                    ("smart_format", "true"),
+                    ("punctuate", "true"),
+                    *[("keyterm", term) for term in (keyterms or [])],
+                ],
                 headers={**self._headers, "Content-Type": content_type or "audio/webm"},
                 content=audio,
             )

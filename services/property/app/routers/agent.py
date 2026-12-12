@@ -75,7 +75,9 @@ async def voice_turn(request: Request, call_id: uuid.UUID | None = None):
         raise AppError("That recording was too short", code="audio_too_short")
     started = time.perf_counter()
     try:
-        transcript = await state.voice.transcribe(audio, request.headers.get("content-type", "audio/webm"))
+        transcript = await state.voice.transcribe(
+            audio, request.headers.get("content-type", "audio/webm"), await state.maya.keyterms()
+        )
     except VoiceError as exc:
         raise UpstreamError(str(exc), code="speech_to_text_failed") from exc
     stt_ms = int((time.perf_counter() - started) * 1000)
