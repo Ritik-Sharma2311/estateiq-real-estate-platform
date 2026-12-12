@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from estateiq_common.db import TYPE_MAP, OutboxMixin, ProcessedEventMixin
 from sqlalchemy import Boolean, Column, Computed, ForeignKey, Index, Integer, Numeric, String, Table, Text
-from sqlalchemy.dialects.postgresql import TSVECTOR
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
@@ -145,4 +145,38 @@ class LlmUsage(Base):
     total_tokens: Mapped[int] = mapped_column(Integer, default=0)
     latency_ms: Mapped[int] = mapped_column(Integer, default=0)
     error: Mapped[str | None] = mapped_column(String(300))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class AgentCall(Base):
+    """One conversation with the Maya sales assistant (a voice call or a text chat)."""
+
+    __tablename__ = "agent_calls"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    channel: Mapped[str] = mapped_column(String(10), default="CHAT")  # VOICE | CHAT
+    status: Mapped[str] = mapped_column(String(10), default="ACTIVE")  # ACTIVE | ENDED
+    state: Mapped[dict] = mapped_column(JSONB, default=dict)
+    transcript: Mapped[list] = mapped_column(JSONB, default=list)
+    handoff: Mapped[bool] = mapped_column(Boolean, default=False)
+    handoff_reason: Mapped[str | None] = mapped_column(String(200))
+    handoff_resolved: Mapped[bool] = mapped_column(Boolean, default=False)
+    caller_name: Mapped[str | None] = mapped_column(String(120))
+    caller_phone: Mapped[str | None] = mapped_column(String(20))
+    lead_enquiry_id: Mapped[uuid.UUID | None]
+    turns: Mapped[int] = mapped_column(Integer, default=0)
+    started_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    ended_at: Mapped[datetime | None]
+
+
+class KnowledgeGap(Base):
+    """A question Maya could not answer from the inventory, so a human can fill the gap."""
+
+    __tablename__ = "knowledge_gaps"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    call_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("agent_calls.id", ondelete="SET NULL"))
+    question: Mapped[str] = mapped_column(String(500))
+    reason: Mapped[str] = mapped_column(String(30))  # no_results | not_in_listing | unclear
+    resolved: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())

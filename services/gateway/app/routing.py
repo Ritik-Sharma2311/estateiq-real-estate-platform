@@ -9,6 +9,7 @@ class Route:
 
 ROUTES = [
     Route("/api/v1/properties", "property_url"),
+    Route("/api/v1/agent", "property_url"),
     Route("/api/v1/localities", "property_url"),
     Route("/api/v1/amenities", "property_url"),
     Route("/media", "property_url"),
@@ -26,6 +27,9 @@ SPECIAL_LIMITS = [
     ("/api/v1/auth/login", "POST", 15),
     ("/api/v1/auth/register", "POST", 10),
     ("/api/v1/enquiries/contact", "POST", 5),
+    ("/api/v1/enquiries/guest", "POST", 10),
+    ("/api/v1/agent/message", "POST", 40),
+    ("/api/v1/agent/voice-turn", "POST", 30),
     ("/api/v1/properties/smart-search", "POST", 20),
 ]
 

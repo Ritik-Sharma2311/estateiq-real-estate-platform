@@ -22,6 +22,7 @@ from app.schemas import (
     DayCount,
     EnquiryCreate,
     EnquiryStats,
+    GuestEnquiryCreate,
     LeadScoreOut,
     StatusCount,
 )
@@ -127,6 +128,73 @@ class EnquiryService:
             await self.session.rollback()
             raise ConflictError("You already have an open enquiry for this property", code="duplicate_enquiry") from exc
         return await self._load(enquiry.id, user)
+
+    async def create_guest(self, data: GuestEnquiryCreate) -> Enquiry:
+        """No account: the lead is identified by phone. Asking twice about the same listing returns the open one."""
+        phone = data.phone.strip()
+        snap = await self.properties.snapshot(data.property_id) if data.property_id else None
+        if snap:
+            existing = (
+                (
+                    await self.session.execute(
+                        select(Enquiry).where(
+                            Enquiry.contact_phone == phone,
+                            Enquiry.property_id == snap.id,
+                            Enquiry.status.in_(OPEN_STATUSES),
+                        )
+                    )
+                )
+                .scalars()
+                .first()
+            )
+            if existing:
+                return existing
+        default_message = (
+            f"I'm interested in {snap.title}. Please call me back."
+            if snap
+            else "Please call me back about your listings."
+        )
+        enquiry = Enquiry(
+            id=uuid.uuid4(),
+            kind="PROPERTY" if snap else "GENERAL",
+            agent_id=snap.agent_id if snap else None,
+            property_id=snap.id if snap else None,
+            property_title=snap.title if snap else None,
+            property_locality=snap.locality if snap else None,
+            property_image_url=snap.image_url if snap else None,
+            contact_name=data.name.strip(),
+            contact_phone=phone,
+            preferred_contact="PHONE",
+            source=data.source,
+            budget=data.budget,
+            message=(data.message or default_message).strip(),
+        )
+        enquiry.history = [
+            StatusHistory(from_status=None, to_status="PENDING", note=f"Enquiry via {data.source.lower()}")
+        ]
+        enquiry.appointments = []
+        self.session.add(enquiry)
+        enqueue_event(
+            self.session,
+            EnquiryOutbox,
+            new_event(
+                "enquiry.created",
+                {"enquiry_id": str(enquiry.id), "kind": enquiry.kind, "source": data.source},
+                producer=PRODUCER,
+            ),
+        )
+        if snap:
+            self._notify(
+                snap.agent_id,
+                None,
+                "enquiry.received",
+                f"New enquiry: {snap.title}",
+                f"{enquiry.contact_name} ({data.source.lower()}) asked about this property.",
+                enquiry.id,
+                ["in_app"],
+            )
+        await self.session.commit()
+        return enquiry
 
     async def create_contact(self, data: ContactCreate) -> Enquiry:
         enquiry = Enquiry(

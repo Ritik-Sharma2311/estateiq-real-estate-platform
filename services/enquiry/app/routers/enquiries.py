@@ -17,6 +17,7 @@ from app.schemas import (
     EnquiryOut,
     EnquiryPage,
     EnquiryStats,
+    GuestEnquiryCreate,
     StatusUpdate,
 )
 
@@ -34,6 +35,16 @@ async def create_enquiry(body: EnquiryCreate, service: ServiceDep, user: Me):
 )
 async def contact(body: ContactCreate, service: ServiceDep):
     return await service.create_contact(body)
+
+
+@router.post(
+    "/enquiries/guest",
+    response_model=EnquiryOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Enquire without an account (name + phone)",
+)
+async def guest_enquiry(body: GuestEnquiryCreate, service: ServiceDep):
+    return await service.create_guest(body)
 
 
 @router.get("/enquiries", response_model=EnquiryPage)

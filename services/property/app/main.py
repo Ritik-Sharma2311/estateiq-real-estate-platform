@@ -13,11 +13,15 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
+from app.agent import MayaAgent
 from app.assistant import AssistantService
 from app.config import Settings, get_settings
 from app.llm import GrokClient, SmartSearchService
+from app.routers import agent as agent_router
 from app.routers import properties, reference
+from app.service import PropertyService
 from app.storage import build_storage
+from app.voice import DeepgramClient
 
 log = logging.getLogger("property-service")
 
@@ -43,8 +47,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         client = GrokClient(settings, httpx.AsyncClient(timeout=settings.llm_timeout_seconds))
         app.state.smart_search = SmartSearchService(settings, client, app.state.sessionmaker)
         app.state.assistant = AssistantService(settings, client, app.state.sessionmaker)
+        app.state.voice = DeepgramClient(settings)
+        app.state.maya = MayaAgent(
+            settings,
+            client,
+            app.state.sessionmaker,
+            lambda session: PropertyService(session, app.state.cache, settings, app.state.storage, None),
+            app.state.assistant,
+        )
         yield
         await client.aclose()
+        await app.state.voice.aclose()
         await bus.close()
         await app.state.cache.close()
         await engine.dispose()
@@ -70,6 +83,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(build_health_router(settings.service_name, {"postgres": db_ok}, {"redis": redis_ok}))
     app.include_router(properties.router)
     app.include_router(reference.router)
+    app.include_router(agent_router.router)
     if settings.storage_backend == "local":
         Path(settings.media_root).mkdir(parents=True, exist_ok=True)
         app.mount(settings.media_base_url, StaticFiles(directory=settings.media_root), name="media")

@@ -66,7 +66,7 @@ def clean_state(database_url):
     sync_url = database_url.replace("postgresql+asyncpg://", "postgresql://")
     with psycopg.connect(sync_url, autocommit=True) as conn:
         conn.execute(
-            "TRUNCATE properties, localities, amenities, property_outbox, processed_events, llm_usage RESTART IDENTITY CASCADE"
+            "TRUNCATE properties, localities, amenities, property_outbox, processed_events, llm_usage, agent_calls, knowledge_gaps RESTART IDENTITY CASCADE"
         )
         conn.execute(
             "INSERT INTO localities (id,name,slug,city,state,latitude,longitude) VALUES "

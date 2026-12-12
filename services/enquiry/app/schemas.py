@@ -15,6 +15,17 @@ class EnquiryCreate(BaseModel):
     preferred_contact: Literal["EMAIL", "PHONE"] = "EMAIL"
 
 
+class GuestEnquiryCreate(BaseModel):
+    """An enquiry from someone without an account: a name and a phone number are enough."""
+
+    name: str = Field(min_length=2, max_length=120)
+    phone: str = Field(pattern=PHONE)
+    property_id: uuid.UUID | None = None
+    message: str | None = Field(default=None, max_length=1000)
+    budget: str | None = Field(default=None, max_length=60)
+    source: Literal["WEB", "WHATSAPP", "VOICE", "CHAT"] = "WEB"
+
+
 class ContactCreate(BaseModel):
     name: str = Field(min_length=2, max_length=120)
     email: EmailStr
@@ -78,9 +89,11 @@ class EnquiryOut(BaseModel):
     property_locality: str | None
     property_image_url: str | None
     contact_name: str
-    contact_email: str
+    contact_email: str | None
     contact_phone: str | None
     preferred_contact: str
+    source: str
+    budget: str | None
     message: str
     status: Status
     created_at: datetime

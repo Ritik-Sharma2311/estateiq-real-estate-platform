@@ -164,6 +164,28 @@ class GrokClient:
         body = response.json()
         return str(body["choices"][0]["message"]["content"]).strip(), body.get("usage", {})
 
+    async def chat(
+        self, messages: list[dict], tools: list[dict] | None = None, *, model: str | None = None, max_tokens: int = 300
+    ) -> tuple[dict, dict]:
+        """One chat-completions round, optionally with tools. Returns (assistant message, usage)."""
+        payload: dict = {
+            "model": model or self.settings.xai_model,
+            "temperature": 0.2,
+            "max_tokens": max_tokens,
+            "messages": messages,
+        }
+        if tools:
+            payload["tools"] = tools
+            payload["tool_choice"] = "auto"
+        response = await self.http.post(
+            f"{self.settings.xai_base_url}/chat/completions",
+            headers={"Authorization": f"Bearer {self.settings.xai_api_key}"},
+            json=payload,
+        )
+        response.raise_for_status()
+        body = response.json()
+        return body["choices"][0]["message"], body.get("usage", {})
+
     async def aclose(self) -> None:
         await self.http.aclose()
 
