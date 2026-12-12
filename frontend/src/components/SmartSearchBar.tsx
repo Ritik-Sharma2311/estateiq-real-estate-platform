@@ -36,7 +36,7 @@ export function useSmartSearch() {
   });
 }
 
-export function SmartSearchBar({ initial = "", compact = false }: { initial?: string; compact?: boolean }) {
+export function SmartSearchBar({ initial = "", compact = false, prefix = "" }: { initial?: string; compact?: boolean; prefix?: string }) {
   const [text, setText] = useState(initial);
   const mutation = useSmartSearch();
 
@@ -47,7 +47,7 @@ export function SmartSearchBar({ initial = "", compact = false }: { initial?: st
       toast.error("Describe what you are looking for, e.g. “2 BHK for rent in Dwarka under 30k”");
       return;
     }
-    mutation.mutate(value);
+    mutation.mutate(prefix && !/\b(buy|sale|rent|lease)\b/i.test(value) ? `${prefix}${value}` : value);
   };
 
   return (

@@ -29,7 +29,7 @@ export const PropertyCard = memo(function PropertyCard({ property: p, isFavorite
       id={`property-${p.id}`}
       onMouseEnter={() => onHover?.(p.id)}
       onMouseLeave={() => onHover?.(null)}
-      className={cn("group relative overflow-hidden rounded-xl border bg-card shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-lg", highlighted && "ring-2 ring-accent")}
+      className={cn("group relative overflow-hidden rounded-2xl border bg-card shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-primary/20 hover:shadow-lift", highlighted && "ring-2 ring-accent")}
     >
       <Link to={`/properties/${p.id}`} className="block" aria-label={`${p.title}, ${formatPrice(p.price, p.listing_type)}`}>
         <div className="relative aspect-[4/3] overflow-hidden bg-muted">
@@ -40,29 +40,29 @@ export const PropertyCard = memo(function PropertyCard({ property: p, isFavorite
             onError={(e) => {
               if (!e.currentTarget.src.endsWith(FALLBACK_IMAGE)) e.currentTarget.src = FALLBACK_IMAGE;
             }}
-            className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+            className="size-full object-cover transition-transform duration-700 group-hover:scale-110"
           />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/45 to-transparent" />
-          <span className="absolute bottom-2.5 left-3 rounded-md bg-black/55 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur-sm">{titleCase(p.property_type)}</span>
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/70 via-black/25 to-transparent" />
           <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-            <span className={cn("rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide shadow-sm", p.listing_type === "SALE" ? "bg-primary text-primary-foreground" : "bg-accent text-accent-foreground")}>{p.listing_type === "SALE" ? "For sale" : "For rent"}</span>
+            <span className={cn("rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider shadow-md", p.listing_type === "SALE" ? "bg-white text-primary" : "bg-gold text-amber-950")}>{p.listing_type === "SALE" ? "For sale" : "For rent"}</span>
             {p.status !== "ACTIVE" && <Badge variant={unavailable ? "danger" : "warning"}>{titleCase(p.status)}</Badge>}
           </div>
-        </div>
-        <div className="space-y-2 p-4">
-          <div className="flex items-baseline justify-between gap-2">
-            <p className="text-xl font-bold tracking-tight">{formatPrice(p.price, p.listing_type)}</p>
-            {p.listing_type === "SALE" && p.area_sqft > 0 && <p className="text-xs text-muted-foreground">₹{pricePerSqft(p.price, p.area_sqft).toLocaleString("en-IN")}/sq ft</p>}
+          <div className="absolute inset-x-4 bottom-3 flex items-end justify-between text-white">
+            <p className="font-display text-2xl font-bold leading-none drop-shadow">{formatPrice(p.price, p.listing_type)}</p>
+            {p.listing_type === "SALE" && p.area_sqft > 0 && <p className="text-xs font-medium text-white/85">₹{pricePerSqft(p.price, p.area_sqft).toLocaleString("en-IN")}/sq ft</p>}
           </div>
-          <h3 className="line-clamp-1 text-sm font-medium">{p.title}</h3>
+        </div>
+        <div className="space-y-2.5 p-4">
+          <h3 className="line-clamp-1 text-[15px] font-semibold leading-snug">{p.title}</h3>
           <p className="flex items-center gap-1 text-sm text-muted-foreground">
-            <MapPin className="size-3.5" aria-hidden="true" /> {p.locality.name}
+            <MapPin className="size-3.5 text-accent" aria-hidden="true" /> {p.locality.name}
+            <span className="text-border">•</span> <span className="text-xs">{titleCase(p.property_type)}</span>
             {p.distance_m != null && <span className="ml-1 text-xs">· {formatDistance(p.distance_m)} away</span>}
           </p>
-          <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-3 text-xs text-muted-foreground">
-            <li className="flex items-center gap-1 font-medium text-foreground"><BedDouble className="size-3.5" aria-hidden="true" />{bhkLabel(p.bedrooms, p.property_type)}</li>
-            {p.bathrooms > 0 && <li className="flex items-center gap-1"><Bath className="size-3.5" aria-hidden="true" />{p.bathrooms} bath</li>}
-            <li className="flex items-center gap-1"><Maximize className="size-3.5" aria-hidden="true" />{formatArea(p.area_sqft)}</li>
+          <ul className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
+            <li className="flex items-center gap-1.5 rounded-lg bg-primary/[0.06] px-2 py-1.5 font-semibold text-primary"><BedDouble className="size-3.5" aria-hidden="true" />{bhkLabel(p.bedrooms, p.property_type)}</li>
+            {p.bathrooms > 0 && <li className="flex items-center gap-1.5 rounded-lg bg-secondary px-2 py-1.5 text-muted-foreground"><Bath className="size-3.5" aria-hidden="true" />{p.bathrooms} bath</li>}
+            <li className="flex items-center gap-1.5 rounded-lg bg-secondary px-2 py-1.5 text-muted-foreground"><Maximize className="size-3.5" aria-hidden="true" />{formatArea(p.area_sqft)}</li>
           </ul>
         </div>
       </Link>
@@ -76,7 +76,7 @@ export const PropertyCard = memo(function PropertyCard({ property: p, isFavorite
           }}
           aria-pressed={compared}
           aria-label={compared ? `Remove ${p.title} from compare` : `Add ${p.title} to compare`}
-          className={cn("grid size-9 place-items-center rounded-full bg-white/90 shadow transition hover:bg-white", compared && "bg-primary text-primary-foreground hover:bg-primary")}
+          className={cn("grid size-9 place-items-center rounded-full bg-white/90 shadow-md backdrop-blur transition hover:scale-110 hover:bg-white", compared && "bg-primary text-primary-foreground hover:bg-primary")}
         >
           <ArrowLeftRight className="size-4" />
         </button>
@@ -85,7 +85,7 @@ export const PropertyCard = memo(function PropertyCard({ property: p, isFavorite
           onClick={() => onToggleFavorite(p.id)}
           aria-pressed={isFavorite}
           aria-label={isFavorite ? `Remove ${p.title} from favourites` : `Save ${p.title} to favourites`}
-          className="grid size-9 place-items-center rounded-full bg-white/90 shadow transition hover:bg-white"
+          className="grid size-9 place-items-center rounded-full bg-white/90 shadow-md backdrop-blur transition hover:scale-110 hover:bg-white"
         >
           <Heart className={cn("size-4", isFavorite && "fill-red-500 text-red-500")} />
         </button>

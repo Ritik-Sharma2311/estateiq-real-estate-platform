@@ -43,7 +43,7 @@ export function Login() {
   });
   const e = form.formState.errors;
   return (
-    <div className="container flex justify-center py-14">
+    <div className="container flex justify-center py-12 md:py-20">
       <Card className="w-full max-w-md">
         <CardHeader><CardTitle className="text-2xl">Sign in</CardTitle><p className="text-sm text-muted-foreground">New here? <Link className="font-medium text-primary underline" to="/register">Create an account</Link></p></CardHeader>
         <CardContent>
@@ -78,7 +78,7 @@ export function Register() {
   });
   const e = form.formState.errors;
   return (
-    <div className="container flex justify-center py-14">
+    <div className="container flex justify-center py-12 md:py-20">
       <Card className="w-full max-w-md">
         <CardHeader><CardTitle className="text-2xl">Create your account</CardTitle><p className="text-sm text-muted-foreground">Already registered? <Link className="font-medium text-primary underline" to="/login">Sign in</Link></p></CardHeader>
         <CardContent>

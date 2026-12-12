@@ -100,15 +100,24 @@ export default function Listings() {
   const panel = <FilterPanel value={filters} onChange={update} onReset={reset} />;
 
   return (
+    <>
+    <div className="relative isolate overflow-hidden bg-primary text-white">
+      <div className="bg-grain absolute inset-0 -z-10" />
+      <div className="absolute -right-20 -top-24 -z-10 size-72 rounded-full bg-accent/30 blur-3xl" />
+      <div className="container py-8 md:py-10">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">Search homes</p>
+        <h1 className="mt-1 font-display text-3xl font-bold md:text-4xl">Find your place in Delhi NCR</h1>
+        <div className="mt-5 max-w-3xl rounded-2xl bg-white p-2.5 shadow-xl"><SmartSearchBar compact /></div>
+      </div>
+    </div>
     <div className="container py-6 md:py-8">
-      <div className="mb-6 rounded-xl border bg-card p-3 shadow-sm"><SmartSearchBar compact /></div>
       <div className="grid gap-8 lg:grid-cols-[280px_1fr]">
         <aside className="hidden lg:block"><div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto rounded-xl border bg-card p-5 shadow-card">{panel}</div></aside>
 
         <section aria-labelledby="results-h">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 id="results-h" className="text-2xl font-bold" aria-live="polite">{search.isLoading ? "Searching…" : `${search.data?.total ?? 0} ${search.data?.total === 1 ? "home" : "homes"} found`}{search.isFetching && !search.isLoading && <span className="ml-2 inline-block size-2 animate-pulse rounded-full bg-accent align-middle" aria-label="Updating" />}</h1>
+              <h2 id="results-h" data-testid="result-count" className="font-display text-2xl font-bold" aria-live="polite">{search.isLoading ? "Searching…" : `${search.data?.total ?? 0} ${search.data?.total === 1 ? "home" : "homes"} found`}{search.isFetching && !search.isLoading && <span className="ml-2 inline-block size-2 animate-pulse rounded-full bg-accent align-middle" aria-label="Updating" />}</h2>
               {hasNear && (
                 <button onClick={() => setParam("near", null)} className="mt-1 inline-flex items-center gap-1 rounded-full bg-accent/15 px-3 py-1 text-xs font-medium text-accent">
                   Within 3 km of the selected area <X className="size-3" aria-label="Clear area" />
@@ -176,5 +185,6 @@ export default function Listings() {
         </DialogContent>
       </Dialog>
     </div>
+    </>
   );
 }

@@ -51,7 +51,8 @@ test.describe("search and filters", () => {
 
   test("23. pagination and sorting keep the filters", async ({ page }) => {
     await page.goto("/properties?listing_type=SALE&sort=price_asc");
-    const total = Number((await page.getByRole("heading", { level: 1 }).innerText()).match(/\d+/)![0]);
+    await expect(page.getByTestId("result-count")).toContainText(/homes? found/);
+    const total = Number((await page.getByTestId("result-count").innerText()).match(/\d+/)![0]);
     test.skip(total <= 12, "needs more than one page");
     await page.getByRole("button", { name: /next/i }).first().click();
     await expect(page).toHaveURL(/page=2/);
@@ -63,7 +64,7 @@ test.describe("search and filters", () => {
   test("24. an unknown place says so instead of showing everything", async ({ page }) => {
     await page.goto("/properties?bedrooms=2&locality=Mumbai");
     await expect(page.getByTestId("unknown-place")).toContainText("Mumbai");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("0 homes");
+    await expect(page.getByTestId("result-count")).toContainText("0 homes");
     await expect(page.getByText("No homes match these filters")).toBeVisible();
   });
 

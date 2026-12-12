@@ -1,35 +1,45 @@
 @import "@fontsource-variable/inter";
+@import "@fontsource-variable/fraunces";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --background: 210 25% 98%;
-    --foreground: 222 30% 11%;
+    --background: 36 33% 97%;
+    --foreground: 228 40% 10%;
     --card: 0 0% 100%;
-    --card-foreground: 222 30% 11%;
-    --primary: 222 52% 20%;
+    --card-foreground: 228 40% 10%;
+    --primary: 229 58% 15%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 214 22% 94%;
-    --secondary-foreground: 222 30% 14%;
-    --muted: 214 22% 95%;
-    --muted-foreground: 218 12% 38%;
-    --accent: 8 72% 46%;
+    --secondary: 34 24% 93%;
+    --secondary-foreground: 228 30% 14%;
+    --muted: 34 22% 94%;
+    --muted-foreground: 228 10% 38%;
+    --accent: 14 82% 46%;
     --accent-foreground: 0 0% 100%;
+    --gold: 41 88% 56%;
     --destructive: 0 72% 46%;
     --destructive-foreground: 0 0% 100%;
-    --border: 214 18% 88%;
-    --input: 214 16% 80%;
-    --ring: 222 52% 34%;
-    --radius: 0.5rem;
+    --border: 32 18% 87%;
+    --input: 32 14% 78%;
+    --ring: 229 58% 30%;
+    --radius: 0.875rem;
   }
   * { @apply border-border; }
   html { scroll-behavior: smooth; }
   body { @apply bg-background font-sans text-foreground antialiased; }
   h1, h2, h3 { @apply font-semibold tracking-tight; }
+  h1, h2 { @apply font-display; }
   :focus-visible { @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background; }
 }
 
 .maplibregl-popup-content { border-radius: 12px; padding: 10px 12px; font-family: inherit; }
 .skip-link { @apply sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground; }
+
+.glass { background: hsl(0 0% 100% / 0.14); backdrop-filter: blur(14px); border: 1px solid hsl(0 0% 100% / 0.28); }
+.text-balance { text-wrap: balance; }
+.bg-grain { background-image: radial-gradient(hsl(0 0% 100% / 0.06) 1px, transparent 1px); background-size: 18px 18px; }
+@keyframes float-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.reveal { animation: float-up .6s cubic-bezier(.2,.7,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .reveal { animation: none; } html { scroll-behavior: auto; } }

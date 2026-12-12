@@ -164,7 +164,7 @@ export default function PropertyDetail() {
   ] as const;
 
   return (
-    <div className="container py-8">
+    <div className="container py-8 md:py-10">
       <nav aria-label="Breadcrumb" className="mb-4 text-sm text-muted-foreground"><Link to="/properties" className="hover:underline">Properties</Link> / <Link to={`/properties?locality=${p.locality.slug}`} className="hover:underline">{p.locality.name}</Link></nav>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
@@ -177,7 +177,7 @@ export default function PropertyDetail() {
           <p className="mt-1 flex items-center gap-1.5 text-muted-foreground"><MapPin className="size-4" /> {p.address}</p>
         </div>
         <div className="text-right">
-          <p className="text-4xl font-bold text-primary">{formatPrice(p.price, p.listing_type)}</p>
+          <p className="font-display text-4xl font-bold text-primary md:text-5xl">{formatPrice(p.price, p.listing_type)}</p>
           {p.listing_type === "SALE" && <p className="text-sm text-muted-foreground">₹{pricePerSqft(p.price, p.area_sqft).toLocaleString("en-IN")} per sq ft</p>}
           <div className="mt-3 flex justify-end gap-2">
             <Button variant="outline" onClick={() => toggle(p.id)} aria-pressed={isFavorite(p.id)}><Heart className={isFavorite(p.id) ? "fill-red-500 text-red-500" : ""} /> {isFavorite(p.id) ? "Saved" : "Save"}</Button>
@@ -189,7 +189,7 @@ export default function PropertyDetail() {
       <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
         <div className="space-y-8">
           <PropertyGallery images={p.images} title={p.title} />
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-5">{facts.map(([Icon, label]) => <li key={label} className="flex items-center gap-2 rounded-lg border bg-card p-3 text-sm"><Icon className="size-4 text-primary" aria-hidden="true" />{label}</li>)}</ul>
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-5">{facts.map(([Icon, label]) => <li key={label} className="flex items-center gap-2.5 rounded-xl border bg-card p-3 text-sm font-medium shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"><span className="grid size-8 place-items-center rounded-lg bg-primary/[0.07] text-primary"><Icon className="size-4" aria-hidden="true" /></span>{label}</li>)}</ul>
           <section aria-labelledby="about-h"><h2 id="about-h" className="mb-2 text-2xl font-bold">About this home</h2><p className="leading-relaxed text-muted-foreground">{p.description}</p></section>
           {p.amenities.length > 0 && <section aria-labelledby="amen-h"><h2 id="amen-h" className="mb-3 text-2xl font-bold">Amenities</h2><ul className="flex flex-wrap gap-2">{p.amenities.map((a) => <li key={a.id}><Badge variant="outline" className="px-3 py-1 text-sm">{a.name}</Badge></li>)}</ul></section>}
           <section aria-labelledby="loc-h">
@@ -206,7 +206,7 @@ export default function PropertyDetail() {
             </section>
           )}
         </div>
-        <aside><EnquiryCard property={p} /></aside>
+        <aside className="lg:sticky lg:top-24 lg:self-start"><EnquiryCard property={p} /></aside>
       </div>
       <Similar property={p} />
     </div>

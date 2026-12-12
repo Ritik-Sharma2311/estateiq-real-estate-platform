@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Bell, LayoutDashboard, LogOut, Menu, ShieldCheck, X } from "lucide-react";
+import { ArrowLeftRight, Bell, Building2, LayoutDashboard, LogOut, Menu, ShieldCheck, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -9,17 +9,19 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/stores/auth";
 import { useCompare } from "@/stores/compare";
 
-function Logo() {
+function Logo({ light = false }: { light?: boolean }) {
   return (
-    <Link to="/" className="text-xl font-extrabold tracking-tight text-primary" aria-label="EstateIQ home">
-      Estate<span className="text-accent">IQ</span>
+    <Link to="/" className="group flex items-center gap-2" aria-label="EstateIQ home">
+      <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-accent to-orange-500 text-white shadow-md transition-transform group-hover:rotate-6"><Building2 className="size-5" /></span>
+      <span className={cn("font-display text-xl font-bold tracking-tight", light ? "text-white" : "text-primary")}>Estate<span className="text-accent">IQ</span></span>
     </Link>
   );
 }
 
-const navClass = ({ isActive }: { isActive: boolean }) => cn("rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-secondary", isActive && "bg-secondary text-primary");
+const navClassDark = ({ isActive }: { isActive: boolean }) => cn("rounded-full px-3.5 py-2 text-sm font-medium transition-colors hover:bg-secondary", isActive && "bg-secondary text-primary");
+const navClassLight = ({ isActive }: { isActive: boolean }) => cn("rounded-full px-3.5 py-2 text-sm font-medium text-white/90 transition-colors hover:bg-white/15", isActive && "bg-white/15 text-white");
 
-function AccountMenu() {
+function AccountMenu({ light = false }: { light?: boolean }) {
   const { user, refreshToken, clear } = useAuth();
   const navigate = useNavigate();
   const { data: unread } = useUnreadCount();
@@ -41,7 +43,7 @@ function AccountMenu() {
   if (!user) {
     return (
       <div className="flex items-center gap-2">
-        <Button variant="ghost" asChild><Link to="/login">Sign in</Link></Button>
+        <Button variant="ghost" asChild className={light ? "text-white hover:bg-white/15 hover:text-white" : undefined}><Link to="/login">Sign in</Link></Button>
         <Button asChild><Link to="/register">Get started</Link></Button>
       </div>
     );
@@ -57,7 +59,7 @@ function AccountMenu() {
 
   return (
     <div className="flex items-center gap-1" ref={ref}>
-      <Button variant="ghost" size="icon" asChild aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} className="relative">
+      <Button variant="ghost" size="icon" asChild className={cn("relative", light && "text-white hover:bg-white/15 hover:text-white")} aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}>
         <Link to={staff ? "/admin" : "/dashboard/notifications"}>
           <Bell />
           {!!unread && <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-foreground">{unread}</span>}
@@ -88,6 +90,15 @@ function Header() {
   const mobile = openOn === location.pathname;
   const setMobile = (open: boolean) => setMobileOn(open ? location.pathname : null);
   const compareCount = useCompare((s) => s.ids.length);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 24);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
+  const overHero = location.pathname === "/" && !scrolled && !mobile;
+  const navClass = overHero ? navClassLight : navClassDark;
   const links = (
     <>
       <NavLink to="/properties?listing_type=SALE" className={navClass}>Buy</NavLink>
@@ -99,15 +110,15 @@ function Header() {
     </>
   );
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
+    <header className={cn("sticky top-0 z-40 transition-all duration-300", location.pathname === "/" && "-mb-16", overHero ? "border-b border-transparent bg-transparent" : "border-b bg-background/85 shadow-sm backdrop-blur-xl")}>
       <div className="container flex h-16 items-center justify-between gap-4">
         <div className="flex items-center gap-6">
-          <Logo />
+          <Logo light={overHero} />
           <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">{links}</nav>
         </div>
         <div className="flex items-center gap-2">
-          <AccountMenu />
-          <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobile(!mobile)} aria-label={mobile ? "Close menu" : "Open menu"} aria-expanded={mobile}>
+          <AccountMenu light={overHero} />
+          <Button variant="ghost" size="icon" className={cn("lg:hidden", overHero && "text-white hover:bg-white/15 hover:text-white")} onClick={() => setMobile(!mobile)} aria-label={mobile ? "Close menu" : "Open menu"} aria-expanded={mobile}>
             {mobile ? <X /> : <Menu />}
           </Button>
         </div>
@@ -119,26 +130,33 @@ function Header() {
 
 function Footer() {
   return (
-    <footer className="mt-20 border-t bg-primary text-primary-foreground">
-      <div className="container grid gap-10 py-12 md:grid-cols-4">
-        <div className="space-y-3 md:col-span-2">
-          <p className="text-2xl font-bold">EstateIQ</p>
-          <p className="max-w-sm text-sm text-primary-foreground/75">Discover, compare and enquire about homes across Delhi NCR. All listings in this demonstration are fictional sample data.</p>
+    <footer className="mt-24 bg-primary text-primary-foreground">
+      <div className="container grid gap-10 py-14 md:grid-cols-12">
+        <div className="space-y-4 md:col-span-5">
+          <Logo light />
+          <p className="max-w-sm text-sm leading-relaxed text-primary-foreground/70">Discover, compare and enquire about homes across Delhi NCR — by search, by map, or by talking to Maya, our AI sales assistant. All listings in this demonstration are fictional sample data.</p>
+          <button type="button" onClick={() => window.dispatchEvent(new Event("open-maya"))} className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-medium transition hover:bg-white/20">Ask Maya anything →</button>
         </div>
-        <nav aria-label="Explore" className="space-y-2 text-sm">
-          <p className="font-medium">Explore</p>
-          <Link className="block text-primary-foreground/75 hover:text-white" to="/properties?listing_type=SALE">Homes for sale</Link>
-          <Link className="block text-primary-foreground/75 hover:text-white" to="/properties?listing_type=RENT">Homes for rent</Link>
-          <Link className="block text-primary-foreground/75 hover:text-white" to="/compare">Compare properties</Link>
+        <nav aria-label="Explore" className="space-y-2.5 text-sm md:col-span-2">
+          <p className="font-semibold">Explore</p>
+          <Link className="block text-primary-foreground/70 transition hover:text-white" to="/properties?listing_type=SALE">Homes for sale</Link>
+          <Link className="block text-primary-foreground/70 transition hover:text-white" to="/properties?listing_type=RENT">Homes for rent</Link>
+          <Link className="block text-primary-foreground/70 transition hover:text-white" to="/compare">Compare properties</Link>
         </nav>
-        <nav aria-label="Company" className="space-y-2 text-sm">
-          <p className="font-medium">Company</p>
-          <Link className="block text-primary-foreground/75 hover:text-white" to="/about">About EstateIQ</Link>
-          <Link className="block text-primary-foreground/75 hover:text-white" to="/help">Help centre</Link>
-          <Link className="block text-primary-foreground/75 hover:text-white" to="/contact">Contact us</Link>
+        <nav aria-label="Popular searches" className="space-y-2.5 text-sm md:col-span-3">
+          <p className="font-semibold">Popular searches</p>
+          <Link className="block text-primary-foreground/70 transition hover:text-white" to="/properties?locality=gurugram&bedrooms=3">3 BHK in Gurugram</Link>
+          <Link className="block text-primary-foreground/70 transition hover:text-white" to="/properties?locality=dwarka&listing_type=RENT">Rentals in Dwarka</Link>
+          <Link className="block text-primary-foreground/70 transition hover:text-white" to="/properties?property_type=VILLA">Villas</Link>
+        </nav>
+        <nav aria-label="Company" className="space-y-2.5 text-sm md:col-span-2">
+          <p className="font-semibold">Company</p>
+          <Link className="block text-primary-foreground/70 transition hover:text-white" to="/about">About EstateIQ</Link>
+          <Link className="block text-primary-foreground/70 transition hover:text-white" to="/help">Help centre</Link>
+          <Link className="block text-primary-foreground/70 transition hover:text-white" to="/contact">Contact us</Link>
         </nav>
       </div>
-      <div className="border-t border-white/10 py-4 text-center text-xs text-primary-foreground/60">© {new Date().getFullYear()} EstateIQ · Demonstration project · Sample data only</div>
+      <div className="border-t border-white/10 py-5 text-center text-xs text-primary-foreground/55">© {new Date().getFullYear()} EstateIQ · Demonstration project · Sample data only</div>
     </footer>
   );
 }
