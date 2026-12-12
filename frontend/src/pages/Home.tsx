@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { PropertyCard } from "@/components/PropertyCard";
-import { SmartSearchBar } from "@/components/SmartSearchBar";
+import { SmartSearchBar, useSmartSearch } from "@/components/SmartSearchBar";
 import { CardGridSkeleton, ErrorState } from "@/components/States";
 import { useDocumentTitle, useFavoriteToggle, useLocalities } from "@/hooks/queries";
 import { api } from "@/lib/api";
@@ -16,7 +16,7 @@ function Featured({ listing, title, link }: { listing: "SALE" | "RENT"; title: s
     queryFn: () => api<PropertyPage>("/api/v1/properties", { params: { listing_type: listing, page_size: 3, sort: "newest" }, auth: false }),
   });
   return (
-    <section className="container py-14" aria-labelledby={`featured-${listing}`}>
+    <section className="container py-10 md:py-12" aria-labelledby={`featured-${listing}`}>
       <div className="mb-6 flex items-end justify-between">
         <h2 id={`featured-${listing}`} className="text-2xl font-bold md:text-3xl">{title}</h2>
         <Link to={link} className="flex items-center gap-1 text-sm font-medium text-primary hover:underline">View all <ArrowRight className="size-4" /></Link>
@@ -40,6 +40,7 @@ const TYPES = [
 export default function Home() {
   useDocumentTitle("Find your next home in Delhi NCR");
   const { data: localities } = useLocalities();
+  const smart = useSmartSearch();
 
   return (
     <>
@@ -54,11 +55,19 @@ export default function Home() {
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-sm text-muted-foreground">
               <span>Try:</span>
               {[["2 BHK for rent in Dwarka", "2 BHK for rent in Dwarka"], ["Villa in Gurugram", "villa in Gurugram"], ["Under 50 lakh in Noida", "buy under 50 lakh in Noida"]].map(([label, q]) => (
-                <Link key={label} to={`/properties?q=${encodeURIComponent(q)}`} className="font-medium text-foreground underline-offset-4 hover:underline">{label}</Link>
+                <button key={label} type="button" onClick={() => smart.mutate(q)} disabled={smart.isPending} className="font-medium text-foreground underline-offset-4 hover:underline">{label}</button>
               ))}
             </div>
           </div>
         </div>
+      </section>
+
+      <section className="border-b bg-card" aria-label="Highlights">
+        <ul className="container grid grid-cols-2 gap-4 py-6 text-center md:grid-cols-4">
+          {[["Verified listings", "Every home reviewed by an agent"], ["Talk to Maya", "AI assistant, by voice or chat"], ["No sign-in to enquire", "Just a name and phone"], ["Price check", "See if a price is fair"]].map(([t, d]) => (
+            <li key={t}><p className="text-sm font-semibold">{t}</p><p className="text-xs text-muted-foreground">{d}</p></li>
+          ))}
+        </ul>
       </section>
 
       <Featured listing="SALE" title="Newly listed for sale" link="/properties?listing_type=SALE" />
@@ -79,7 +88,7 @@ export default function Home() {
 
       <Featured listing="RENT" title="Recently added rentals" link="/properties?listing_type=RENT" />
 
-      <section className="container py-12" aria-labelledby="cta-h">
+      <section className="container py-10" aria-labelledby="cta-h">
         <div className="grid overflow-hidden rounded-lg border bg-card md:grid-cols-2">
           <img {...photo("/photos/agent-1.jpg", "(min-width: 768px) 50vw, 100vw")} alt="Agent holding a model house" loading="lazy" className="h-64 w-full object-cover md:h-full" />
           <div className="flex flex-col justify-center gap-4 p-8 md:p-12">
@@ -92,10 +101,14 @@ export default function Home() {
 
       <section className="border-t bg-secondary/50 py-12" aria-labelledby="localities-h">
         <div className="container">
-          <h2 id="localities-h" className="mb-5 text-xl font-bold">Popular localities</h2>
-          <ul className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3 md:grid-cols-5">
+          <h2 id="localities-h" className="mb-5 text-2xl font-bold">Explore localities</h2>
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
             {localities?.map((l) => (
-              <li key={l.id}><Link to={`/properties?locality=${l.slug}`} className="text-muted-foreground hover:text-foreground hover:underline">Homes in {l.name}</Link></li>
+              <li key={l.id}>
+                <Link to={`/properties?locality=${l.slug}`} className="group flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-medium shadow-sm transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md">
+                  {l.name}<ArrowRight className="size-4 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-accent" />
+                </Link>
+              </li>
             ))}
           </ul>
         </div>

@@ -265,7 +265,7 @@ test.describe("Maya, the AI sales assistant", () => {
     const question = `a 9 BHK villa in Gurugram under 10 lakh number ${Date.now()}`;
     await page.getByTestId("maya-input").fill(question);
     await page.getByTestId("maya-input").press("Enter");
-    await expect(page.getByTestId("maya-msg-maya").last()).toContainText(/couldn.t find|no (open )?listings?|don.t have/i);
+    await expect(page.getByTestId("maya-msg-maya").last()).toContainText(/couldn.t find|no (open )?listings?|don.t have|there (are|is) no|no \d+ BHK/i);
     await login(page, "admin@estateiq.demo");
     await page.getByRole("navigation", { name: "Console" }).getByRole("link", { name: "Maya (AI calls)" }).click();
     await page.getByTestId("maya-tab-gaps").click();

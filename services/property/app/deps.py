@@ -62,13 +62,20 @@ class SearchQuery:
         min_area: Annotated[int | None, Query(ge=0)] = None,
         max_area: Annotated[int | None, Query(ge=0)] = None,
         ids: Annotated[str | None, Query()] = None,
-        sort: Annotated[str, Query(pattern="^(newest|price_asc|price_desc|area_desc|relevance)$")] = "newest",
+        sort: Annotated[str, Query(pattern="^(newest|price_asc|price_desc|area_desc|relevance|distance)$")] = "newest",
+        near_lat: Annotated[float | None, Query(ge=-90, le=90)] = None,
+        near_lon: Annotated[float | None, Query(ge=-180, le=180)] = None,
+        radius_m: Annotated[int, Query(ge=100, le=50_000)] = 3000,
         page: Annotated[int, Query(ge=1, le=10_000)] = 1,
         page_size: Annotated[int, Query(ge=1, le=60)] = 12,
         cursor: Annotated[str | None, Query(max_length=300)] = None,
         manage: Annotated[bool, Query(description="Include non-public statuses (agents: own listings only)")] = False,
         status: Annotated[str | None, Query(pattern="^(DRAFT|ACTIVE|UNDER_OFFER|SOLD|RENTED|ARCHIVED)$")] = None,
     ) -> None:
+        if (near_lat is None) != (near_lon is None):
+            raise AppError("near_lat and near_lon go together", code="invalid_location")
+        if sort == "distance" and near_lat is None:
+            raise AppError("Sorting by distance needs near_lat and near_lon", code="invalid_sort")
         statuses = ["ACTIVE", "UNDER_OFFER"]
         agent_id = None
         self.manage = False
@@ -100,4 +107,7 @@ class SearchQuery:
             page=page,
             page_size=page_size,
             cursor=cursor,
+            near_lat=near_lat,
+            near_lon=near_lon,
+            radius_m=radius_m,
         )

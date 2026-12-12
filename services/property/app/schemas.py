@@ -92,6 +92,7 @@ class PropertyPage(BaseModel):
     page_size: int
     total_pages: int
     next_cursor: str | None = None
+    unknown_localities: list[str] = Field(default_factory=list)
 
 
 class PropertyBase(BaseModel):
@@ -158,6 +159,8 @@ class SmartSearchResponse(BaseModel):
     filters: SmartSearchFilters
     source: Literal["model", "rules"]
     summary: str
+    unknown_locations: list[str] = Field(default_factory=list)
+    notes: list[str] = Field(default_factory=list)
 
 
 class StatusCount(BaseModel):

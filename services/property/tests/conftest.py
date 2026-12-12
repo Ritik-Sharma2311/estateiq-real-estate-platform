@@ -70,11 +70,14 @@ def clean_state(database_url):
         )
         conn.execute(
             "INSERT INTO localities (id,name,slug,city,state,latitude,longitude) VALUES "
-            "(%s,'Dwarka','dwarka','Delhi NCR','India',28.5921,77.046),(%s,'Noida','noida','Delhi NCR','India',28.5355,77.391)",
+            "(%s,'Dwarka','dwarka','Delhi NCR','Delhi',28.5921,77.046),(%s,'Noida','noida','Delhi NCR','Uttar Pradesh',28.5355,77.391)",
             (DWARKA, NOIDA),
         )
         conn.execute("INSERT INTO amenities (id,name,slug,icon) VALUES (%s,'Swimming Pool','pool','waves')", (POOL,))
     sync_redis.Redis.from_url(REDIS_URL).flushdb()
+    from app.service import _PLACES
+
+    _PLACES.clear()
 
 
 @pytest.fixture

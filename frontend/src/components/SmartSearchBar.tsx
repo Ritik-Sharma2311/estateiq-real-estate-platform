@@ -8,12 +8,14 @@ import { Input } from "@/components/ui/input";
 import { api, errorMessage } from "@/lib/api";
 import type { SmartSearchResult } from "@/types";
 
-export function filtersToSearch(f: SmartSearchResult["filters"]): URLSearchParams {
+export function filtersToSearch(f: SmartSearchResult["filters"], unknown: string[] = []): URLSearchParams {
   const p = new URLSearchParams();
   if (f.listing_type) p.set("listing_type", f.listing_type);
   f.property_type.forEach((v) => p.append("property_type", v));
   f.bedrooms.forEach((v) => p.append("bedrooms", String(v)));
   f.locality.forEach((v) => p.append("locality", v));
+  // A place we have no listings for stays in the URL, so the results page can say so instead of showing everything.
+  unknown.forEach((v) => p.append("locality", v));
   if (f.min_price) p.set("min_price", String(Math.round(Number(f.min_price))));
   if (f.max_price) p.set("max_price", String(Math.round(Number(f.max_price))));
   if (f.furnishing_status) p.set("furnishing_status", f.furnishing_status);
@@ -21,17 +23,22 @@ export function filtersToSearch(f: SmartSearchResult["filters"]): URLSearchParam
   return p;
 }
 
-export function SmartSearchBar({ initial = "", compact = false }: { initial?: string; compact?: boolean }) {
-  const [text, setText] = useState(initial);
+export function useSmartSearch() {
   const navigate = useNavigate();
-  const mutation = useMutation({
+  return useMutation({
     mutationFn: (query: string) => api<SmartSearchResult>("/api/v1/properties/smart-search", { method: "POST", body: { query }, auth: false }),
     onSuccess: (result) => {
       toast.success(`Showing: ${result.summary}`);
-      navigate(`/properties?${filtersToSearch(result.filters).toString()}`);
+      result.notes?.forEach((n) => toast.info(n));
+      navigate(`/properties?${filtersToSearch(result.filters, result.unknown_locations ?? []).toString()}`);
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
+}
+
+export function SmartSearchBar({ initial = "", compact = false }: { initial?: string; compact?: boolean }) {
+  const [text, setText] = useState(initial);
+  const mutation = useSmartSearch();
 
   const submit = (e: FormEvent) => {
     e.preventDefault();

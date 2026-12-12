@@ -111,3 +111,31 @@ async def test_usage_stats_are_admin_only(client, agent, consumer):
     assert (await client.get("/api/v1/properties/admin/smart-search-usage")).status_code == 401
     assert (await client.get("/api/v1/properties/admin/smart-search-usage", headers=agent)).status_code == 403
     assert (await client.get("/api/v1/properties/admin/smart-search-usage", headers=consumer)).status_code == 403
+
+
+def test_rules_parser_understands_aliases_and_regions():
+    from app.places import Place, PlaceIndex
+
+    idx = PlaceIndex(
+        [
+            Place("Gurugram", "gurugram", "Haryana"),
+            Place("Faridabad", "faridabad", "Haryana"),
+            Place("Dwarka", "dwarka", "Delhi"),
+            Place("Rohini", "rohini", "Delhi"),
+            Place("Noida", "noida", "Uttar Pradesh"),
+            Place("Greater Noida", "greater-noida", "Uttar Pradesh"),
+        ]
+    )
+    assert parse_with_rules("3 bhk gurgaon", idx).locality == ["gurugram"]
+    assert parse_with_rules("2bhk delhi under 50 lakh", idx).locality == ["dwarka", "rohini"]
+    assert parse_with_rules("flat in noida", idx).locality == ["noida"]
+    assert parse_with_rules("flat in greater noida", idx).locality == ["greater-noida"]
+
+
+async def test_unknown_place_and_unsupported_terms_are_reported(client):
+    r = await client.post("/api/v1/properties/smart-search", json={"query": "1bhk in Mumbai ready to move"})
+    body = r.json()
+    assert body["filters"]["locality"] == [] and body["unknown_locations"] == ["Mumbai"]
+    assert any("Ready to move" in n for n in body["notes"])
+    r = await client.post("/api/v1/properties/smart-search", json={"query": "2 bhk in Noida"})
+    assert r.json()["filters"]["locality"] == ["noida"] and r.json()["unknown_locations"] == []

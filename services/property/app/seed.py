@@ -25,6 +25,17 @@ LOCALITIES = [
     ("Vasant Kunj", "vasant-kunj", 28.5200, 77.1590, (21000, 36000), (45, 85)),
     ("Indirapuram", "indirapuram", 28.6460, 77.3690, (7200, 10800), (20, 34)),
 ]
+STATE_BY_SLUG = {
+    "dwarka": "Delhi",
+    "rohini": "Delhi",
+    "janakpuri": "Delhi",
+    "vasant-kunj": "Delhi",
+    "gurugram": "Haryana",
+    "faridabad": "Haryana",
+    "noida": "Uttar Pradesh",
+    "greater-noida": "Uttar Pradesh",
+    "indirapuram": "Uttar Pradesh",
+}
 AMENITIES = [
     ("Car Parking", "car-parking", "car"),
     ("Power Backup", "power-backup", "zap"),
@@ -165,7 +176,7 @@ async def seed() -> dict:
                         "name": n,
                         "slug": s,
                         "city": "Delhi NCR",
-                        "state": "India",
+                        "state": STATE_BY_SLUG[s],
                         "latitude": la,
                         "longitude": lo,
                     }

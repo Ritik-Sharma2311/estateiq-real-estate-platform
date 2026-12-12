@@ -1,5 +1,5 @@
 import { RotateCcw } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -65,6 +65,21 @@ export function FilterPanel({ value, onChange, onReset }: { value: Filters; onCh
     if (min !== value.min_price || max !== value.max_price) onChange({ min_price: min, max_price: max });
   };
   const rent = value.listing_type === "RENT";
+  // Keywords are sent after a short pause, not on every keystroke.
+  const [q, setQ] = useState(value.q);
+  const [qSeen, setQSeen] = useState(value.q);
+  if (qSeen !== value.q) {
+    setQSeen(value.q);
+    setQ(value.q);
+  }
+  useEffect(() => {
+    if (q.trim() === value.q) return;
+    const t = setTimeout(() => onChange({ q: q.trim() }), 400);
+    return () => clearTimeout(t);
+  }, [q, value.q, onChange]);
+  const presets = rent
+    ? [["Under ₹15k", "", "15000"], ["₹15–30k", "15000", "30000"], ["₹30–60k", "30000", "60000"], ["₹60k+", "60000", ""]]
+    : [["Under ₹50L", "", "5000000"], ["₹50L–1Cr", "5000000", "10000000"], ["₹1–2Cr", "10000000", "20000000"], ["₹2Cr+", "20000000", ""]];
 
   return (
     <form
@@ -95,18 +110,20 @@ export function FilterPanel({ value, onChange, onReset }: { value: Filters; onCh
 
       <div className="space-y-2">
         <Label htmlFor="filter-q">Keywords</Label>
-        <Input id="filter-q" value={value.q} placeholder="e.g. balcony, metro" onChange={(e) => onChange({ q: e.target.value })} />
+        <Input id="filter-q" value={q} placeholder="e.g. balcony, metro" onChange={(e) => setQ(e.target.value)} />
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="filter-locality">Locality</Label>
-        <Select id="filter-locality" value={value.locality[0] ?? ""} onChange={(e) => onChange({ locality: e.target.value ? [e.target.value] : [] })}>
-          <option value="">All of Delhi NCR</option>
+      <fieldset className="space-y-2">
+        <legend className="mb-2 text-sm font-medium">Location</legend>
+        <div className="flex flex-wrap gap-1.5">
           {localities?.map((l) => (
-            <option key={l.id} value={l.slug}>{l.name}</option>
+            <Chip key={l.id} active={value.locality.includes(l.slug)} onClick={() => onChange({ locality: toggle(value.locality, l.slug) })}>
+              {l.name}
+            </Chip>
           ))}
-        </Select>
-      </div>
+        </div>
+        {value.locality.length === 0 && <p className="text-xs text-muted-foreground">All of Delhi NCR</p>}
+      </fieldset>
 
       <fieldset className="space-y-2">
         <legend className="mb-2 text-sm font-medium">Bedrooms (BHK)</legend>
@@ -136,6 +153,14 @@ export function FilterPanel({ value, onChange, onReset }: { value: Filters; onCh
           <Input aria-label="Minimum price" inputMode="numeric" placeholder="Min" value={min} onChange={(e) => setMin(e.target.value.replace(/\D/g, ""))} onBlur={commitPrice} />
           <Input aria-label="Maximum price" inputMode="numeric" placeholder="Max" value={max} onChange={(e) => setMax(e.target.value.replace(/\D/g, ""))} onBlur={commitPrice} />
         </div>
+        <div className="flex flex-wrap gap-1.5 pt-1">
+          {presets.map(([label, lo, hi]) => (
+            <Chip key={label} active={value.min_price === lo && value.max_price === hi} onClick={() => onChange(value.min_price === lo && value.max_price === hi ? { min_price: "", max_price: "" } : { min_price: lo, max_price: hi })}>
+              {label}
+            </Chip>
+          ))}
+        </div>
+        {min && max && Number(min) > Number(max) && <p role="alert" className="text-xs text-destructive">Minimum is higher than maximum.</p>}
       </fieldset>
 
       <div className="space-y-2">

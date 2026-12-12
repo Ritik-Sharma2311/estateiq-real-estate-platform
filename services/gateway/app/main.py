@@ -146,7 +146,11 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         url = f"{getattr(settings, route.upstream)}{full_path}"
         try:
             upstream = await app.state.http.request(
-                request.method, url, params=request.query_params, headers=headers, content=await request.body()
+                request.method,
+                url,
+                params=request.query_params.multi_items(),
+                headers=headers,
+                content=await request.body(),
             )
         except httpx.TimeoutException:
             log.error("upstream timeout", extra={"upstream": route.upstream, "path": full_path})

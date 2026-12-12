@@ -175,3 +175,13 @@ async def test_readiness_reports_dependencies(make_client):
     client = await make_client()
     body = (await client.get("/health/ready")).json()
     assert body["status"] == "ready" and body["checks"]["redis"] == "up"
+
+
+async def test_repeated_query_parameters_reach_the_service_intact(make_client, upstream):
+    """Multi-value filters (bedrooms=2&bedrooms=3, locality=a&locality=b) must not collapse to the last value."""
+    client = await make_client()
+    await client.get("/api/v1/properties?bedrooms=2&bedrooms=3&locality=noida&locality=dwarka&q=a%20b")
+    query = upstream.requests[-1].url.params
+    assert query.get_list("bedrooms") == ["2", "3"]
+    assert query.get_list("locality") == ["noida", "dwarka"]
+    assert query.get("q") == "a b"

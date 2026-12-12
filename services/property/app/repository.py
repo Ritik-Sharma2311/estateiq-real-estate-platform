@@ -38,6 +38,10 @@ class SearchParams:
     page: int = 1
     page_size: int = 12
     cursor: str | None = None
+    no_match: bool = False  # a requested place resolved to nothing: return no rows rather than ignoring it
+    near_lat: float | None = None
+    near_lon: float | None = None
+    radius_m: int = 3000
 
 
 def _point(lat: float, lon: float):
@@ -46,6 +50,10 @@ def _point(lat: float, lon: float):
 
 def _filters(p: SearchParams) -> list:
     conds = []
+    if p.no_match:
+        conds.append(literal_column("false"))
+    if p.near_lat is not None and p.near_lon is not None:
+        conds.append(func.ST_DWithin(literal_column("properties.location"), _point(p.near_lat, p.near_lon), p.radius_m))
     if p.statuses:
         conds.append(Property.status.in_(p.statuses))
     if p.listing_type:
@@ -108,7 +116,11 @@ class PropertyRepository:
         sort_col, direction = SORTS.get(p.sort, SORTS["newest"])
         stmt = _with_relations(select(Property).where(*conds))
         use_cursor = p.cursor is not None and p.sort in SORTS
-        if p.sort == "relevance" and p.q:
+        if p.sort == "distance" and p.near_lat is not None and p.near_lon is not None:
+            dist = func.ST_Distance(literal_column("properties.location"), _point(p.near_lat, p.near_lon))
+            stmt = stmt.order_by(dist.asc(), Property.id.asc())
+            use_cursor = False
+        elif p.sort == "relevance" and p.q:
             rank = func.ts_rank_cd(Property.search_vector, func.websearch_to_tsquery("english", p.q))
             stmt = stmt.order_by(rank.desc(), Property.id.desc())
         else:

@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
 from app.models import LlmUsage
+from app.places import PlaceIndex, as_index, unknown_place_phrases, unsupported_notes
 from app.schemas import SmartSearchFilters, SmartSearchResponse
 
 log = logging.getLogger("smart-search")
@@ -60,7 +61,7 @@ def _amount(number: str, unit: str | None, default_unit: int = 1) -> Decimal:
     return Decimal(number) * (UNITS.get(unit or "", default_unit))
 
 
-def parse_with_rules(text: str, localities: list[tuple[str, str]]) -> SmartSearchFilters:
+def parse_with_rules(text: str, localities: "list[tuple[str, str]] | PlaceIndex") -> SmartSearchFilters:
     t = " " + text.lower().strip() + " "
     f = SmartSearchFilters()
     if re.search(r"\b(rent|rental|lease|renting)\b", t):
@@ -87,11 +88,7 @@ def parse_with_rules(text: str, localities: list[tuple[str, str]]) -> SmartSearc
         if m := re.search(rf"(?:above|over|more than|at least|min(?:imum)?|starting)\s*(?:rs\.?|inr|₹)?\s*{_NUM}", t):
             f.min_price = _amount(m.group(1), m.group(2))
 
-    for name, slug in sorted(localities, key=lambda x: -len(x[0])):
-        pattern = rf"\b{re.escape(name.lower())}\b"
-        if re.search(pattern, t):
-            f.locality.append(slug)
-            t = re.sub(pattern, " ", t)
+    f.locality, _ = as_index(localities).find_in_text(text)
 
     if re.search(r"\bunfurnished\b", t):
         f.furnishing_status = "UNFURNISHED"
@@ -203,11 +200,12 @@ class SmartSearchService:
         self.client = client
         self.sessionmaker = sessionmaker
 
-    async def interpret(self, text: str, localities: list[tuple[str, str]]) -> SmartSearchResponse:
+    async def interpret(self, text: str, localities: "list[tuple[str, str]] | PlaceIndex") -> SmartSearchResponse:
         started = time.perf_counter()
         usage: dict = {}
         error: str | None = None
-        slugs = {slug for _, slug in localities}
+        index = as_index(localities)
+        slugs = set(index.all_slugs)
         filters: SmartSearchFilters | None = None
         summary = ""
         if self.client.configured:
@@ -215,7 +213,7 @@ class SmartSearchService:
                 raw, usage = await self.client.complete_json(SYSTEM_PROMPT.format(slugs=", ".join(sorted(slugs))), text)
                 summary = str(raw.pop("summary", ""))[:140]
                 filters = SmartSearchFilters.model_validate(raw)
-                filters.locality = [s for s in filters.locality if s in slugs]
+                filters.locality = [s for s in index.resolve(filters.locality).slugs if s in slugs]
                 filters.bedrooms = [b for b in filters.bedrooms if 0 <= b <= 10]
             except (httpx.HTTPError, ValidationError, ValueError, KeyError, IndexError) as exc:
                 error = f"{type(exc).__name__}: {exc}"[:300]
@@ -227,14 +225,25 @@ class SmartSearchService:
         source = "model"
         if filters is None:
             source = "rules"
-            filters = parse_with_rules(text, localities)
+            filters = parse_with_rules(text, index)
             summary = describe(filters)
-        elif not summary:
+        # Place names are matched in code, not trusted to the model: what the user typed wins over its guess.
+        in_text, rest = index.find_in_text(text)
+        unknown = unknown_place_phrases(rest, text)
+        if in_text:
+            filters.locality = in_text
+        elif unknown:
+            filters.locality = []
+        if source == "model" and (not summary or unknown):
             summary = describe(filters)
+        if unknown:
+            summary = f"{summary} in {', '.join(unknown)}".strip()
 
         latency_ms = int((time.perf_counter() - started) * 1000)
         await self._record(source, usage, latency_ms, error)
-        return SmartSearchResponse(filters=filters, source=source, summary=summary)
+        return SmartSearchResponse(
+            filters=filters, source=source, summary=summary, unknown_locations=unknown, notes=unsupported_notes(text)
+        )
 
     async def _record(self, source: str, usage: dict, latency_ms: int, error: str | None) -> None:
         try:

@@ -71,8 +71,7 @@ async def smart_search(
     service: ServiceDep,
     smart: Annotated[SmartSearchService, Depends(get_smart_search)],
 ):
-    localities = [(loc.name, loc.slug) for loc in await service.repo.list_localities()]
-    return await smart.interpret(body.query, localities)
+    return await smart.interpret(body.query, await service.place_index())
 
 
 @router.post(

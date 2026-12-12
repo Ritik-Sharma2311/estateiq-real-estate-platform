@@ -1,7 +1,9 @@
+import dataclasses
 import hashlib
 import json
 import logging
 import math
+import time
 import uuid
 from decimal import Decimal
 
@@ -23,6 +25,7 @@ from app.models import (
     PropertyImage,
     PropertyOutbox,
 )
+from app.places import Place, PlaceIndex
 from app.repository import PropertyRepository, SearchParams
 from app.schemas import (
     LlmUsageStats,
@@ -60,6 +63,9 @@ def ensure_can_modify(user: CurrentUser, prop: Property) -> None:
         raise ForbiddenError("You can only modify your own listings")
 
 
+_PLACES: dict[str, tuple[float, PlaceIndex]] = {}
+
+
 class PropertyService:
     def __init__(
         self,
@@ -77,7 +83,21 @@ class PropertyService:
         self.bus = bus
 
     # ---- reads -------------------------------------------------------------------------------
+    async def place_index(self) -> PlaceIndex:
+        now = time.monotonic()
+        cached = _PLACES.get("index")
+        if cached is None or now - cached[0] > 60:
+            rows = await self.repo.list_localities()
+            cached = _PLACES["index"] = (now, PlaceIndex([Place(r.name, r.slug, r.state) for r in rows]))
+        return cached[1]
+
     async def search(self, params: SearchParams, *, cacheable: bool = True) -> PropertyPage:
+        unknown: list[str] = []
+        if params.localities:
+            resolved = (await self.place_index()).resolve(params.localities)
+            unknown = resolved.unknown
+            blank = not resolved.slugs and not resolved.unknown  # only empty values: no location filter at all
+            params = dataclasses.replace(params, localities=resolved.slugs, no_match=not resolved.slugs and not blank)
         key = None
         if cacheable:
             key = (
@@ -94,6 +114,7 @@ class PropertyService:
             page_size=params.page_size,
             total_pages=max(1, math.ceil(total / params.page_size)),
             next_cursor=next_cursor,
+            unknown_localities=unknown,
         )
         if key:
             await self.cache.set(key, page.model_dump(mode="json"), self.settings.search_cache_ttl)

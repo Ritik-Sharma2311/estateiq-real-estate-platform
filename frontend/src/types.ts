@@ -61,7 +61,7 @@ export interface PropertyDetail extends PropertySummary {
   price_history: { price: string; changed_at: string }[];
 }
 
-export interface PropertyPage { items: PropertySummary[]; total: number; page: number; page_size: number; total_pages: number; next_cursor: string | null }
+export interface PropertyPage { items: PropertySummary[]; total: number; page: number; page_size: number; total_pages: number; next_cursor: string | null; unknown_localities?: string[] }
 
 export interface SmartSearchResult {
   filters: {
@@ -76,6 +76,8 @@ export interface SmartSearchResult {
   };
   source: "model" | "rules";
   summary: string;
+  unknown_locations?: string[];
+  notes?: string[];
 }
 
 export interface Favorite { property_id: string; created_at: string }
