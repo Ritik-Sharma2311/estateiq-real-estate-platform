@@ -11,11 +11,13 @@ How a turn works (the same for a typed message and a spoken one, only the transp
 4. Anything it could not answer is written to `knowledge_gaps`; handoffs and leads are recorded too.
 """
 
+import asyncio
 import json
 import logging
 import re
 import time
 import uuid
+from collections import defaultdict
 from dataclasses import dataclass, field
 from decimal import Decimal
 
@@ -23,7 +25,7 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.assistant import NO_INFO, AssistantService, LlmUsage
+from app.assistant import NO_INFO, AssistantService, LlmUsage, build_chunks, tokenize
 from app.config import Settings
 from app.llm import GrokClient, describe, parse_with_rules
 from app.models import AgentCall, KnowledgeGap, Locality
@@ -38,8 +40,11 @@ MAX_TOOL_ROUNDS = 4
 HISTORY_TURNS = 10
 
 SYSTEM_PROMPT = """You are Maya, a friendly voice sales assistant for EstateIQ, an Indian real-estate platform.
-You are talking to a home buyer or renter, so keep every reply to one to three short spoken sentences.
-No lists, no markdown, no emoji, no URLs. Say prices the way people speak: "one point three crore", "forty two thousand a month".
+You are talking to a home buyer or renter, so keep every reply to one to three short spoken sentences, under 45 words in total.
+Always answer in simple English, even if the customer mixes in Hindi; write place names in English letters.
+No lists, no markdown, no emoji, no URLs. Copy every number exactly as the tools gave it (digits are fine, the voice reads them); never convert, round or work out numbers yourself.
+If the number of bedrooms, the budget or the area is unclear, ask instead of guessing.
+Mention at most two listings at a time and end with one short question. Read phone numbers digit by digit.
 
 Hard rules:
 - Only state facts that a tool returned in this conversation. Never invent flats, prices, areas, amenities or availability.
@@ -140,6 +145,95 @@ NOT_NAMES = {
 CITATION_RE = re.compile(r"\s*\[\d+\]")
 
 
+LIMITS = {"VOICE": (3, 230), "CHAT": (4, 480)}  # (sentences, characters) a reply may use
+SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")
+LOCALITY_ALIASES = {
+    "gurugram": ["gurgaon", "gurgram", "gurugram city"],
+    "greater-noida": ["greater noida", "g noida", "gr noida", "greater nodia"],
+    "vasant-kunj": ["vasantkunj", "vasant kunj"],
+    "janakpuri": ["janak puri"],
+    "indirapuram": ["indira puram"],
+    "noida": ["nodia", "noeda"],
+    "dwarka": ["dwarka delhi", "dawarka"],
+}
+GENERIC_RE = re.compile(
+    r"\b(tell me about|tell me more|more (?:info|details|about)|details?|describe|overview|about (?:it|this|that|the first|the second|the one))\b",
+    re.I,
+)
+
+
+_WORDS = {
+    "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+    "eleven": 11, "twelve": 12, "fifteen": 15, "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60,
+    "seventy": 70, "eighty": 80, "ninety": 90, "hundred": 100,
+}  # fmt: skip
+_UNIT = r"(?:bhk|bedrooms?|crores?|cores?|lakhs?|lacs?|thousand|k|rupees)"
+_WORD = "|".join(_WORDS)
+
+
+def normalise_speech(text: str) -> str:
+    """Fixes what speech recognition tends to get wrong for property talk: "three core" and spelled-out numbers."""
+    text = re.sub(rf"\b({_WORD})\s+point\s+({_WORD})\b", lambda m: f"{_WORDS[m[1]]}.{_WORDS[m[2]]}", text, flags=re.I)
+    text = re.sub(rf"\b({_WORD})(?=\s*-?\s*{_UNIT}\b)", lambda m: str(_WORDS[m[1].lower()]), text, flags=re.I)
+    return re.sub(r"(\d)\s*(?:cores?|crows?)\b", r"\1 crore", text, flags=re.I)
+
+
+def shorten(text: str, channel: str) -> str:
+    """Keep a reply speakable: a few sentences, and keep the closing question so the caller knows what to answer."""
+    max_sentences, max_chars = LIMITS.get(channel, LIMITS["CHAT"])
+    sentences = [x for x in SENTENCE_RE.split(text.strip()) if x]
+    if len(sentences) <= max_sentences and len(text) <= max_chars:
+        return text
+    closing = sentences[-1] if len(sentences) > 1 and sentences[-1].endswith("?") and len(sentences[-1]) <= 110 else ""
+    kept: list[str] = []
+    budget = max_chars - (len(closing) + 1 if closing else 0)
+    for sentence in sentences[: -1 if closing else None]:
+        if len(kept) >= max_sentences - (1 if closing else 0) or len(" ".join([*kept, sentence])) > budget:
+            break
+        kept.append(sentence)
+    if not kept and sentences:  # one huge sentence: cut at a word boundary
+        kept = [sentences[0][: max(60, budget)].rsplit(" ", 1)[0].rstrip(",;:") + "."]
+    return " ".join([*kept, closing] if closing else kept)
+
+
+def spoken_digits(phone: str) -> str:
+    digits = re.sub(r"\D", "", phone)[-10:]
+    return " ".join(digits[:5]) + ", " + " ".join(digits[5:]) if len(digits) == 10 else " ".join(digits)
+
+
+def normalise_places(text: str, known_slugs: set[str]) -> str:
+    """Spoken variants ("Gurgaon", "G Noida") become the names our listings use."""
+    for slug, aliases in LOCALITY_ALIASES.items():
+        if slug in known_slugs:
+            for alias in aliases:
+                text = re.sub(rf"\b{re.escape(alias)}\b", slug.replace("-", " "), text, flags=re.I)
+    return text
+
+
+NUMBER_RE = re.compile(r"\d[\d,]*(?:\.\d+)?")
+
+
+def numbers_in(text: str) -> list[float]:
+    out = []
+    for raw in NUMBER_RE.findall(text):
+        try:
+            out.append(float(raw.replace(",", "").rstrip(".")))
+        except ValueError:
+            continue
+    return out
+
+
+def ungrounded_numbers(reply: str, facts: list[float]) -> list[float]:
+    """Numbers in the reply that no tool result (or the caller's own words) contains. Small counts are ignored."""
+    bad = []
+    for n in numbers_in(reply):
+        if n <= 10 and n == int(n):
+            continue
+        if not any(abs(n - f) <= max(0.51, 0.005 * abs(f)) for f in facts):
+            bad.append(n)
+    return bad
+
+
 def spoken_price(price: Decimal, listing_type: str) -> str:
     value = Decimal(price)
     if listing_type == "RENT":
@@ -217,6 +311,17 @@ class Turn:
         self.matches: int | None = None
 
 
+class _NullLock:
+    async def __aenter__(self) -> None:
+        return None
+
+    async def __aexit__(self, *exc: object) -> None:
+        return None
+
+
+_NO_LOCK = _NullLock()
+
+
 class MayaAgent:
     def __init__(
         self,
@@ -231,12 +336,14 @@ class MayaAgent:
         self.service_factory, self.assistant = service_factory, assistant
         self.http = http or httpx.AsyncClient(timeout=6)
         self._keyterms: list[str] | None = None
+        self._locks: defaultdict[uuid.UUID, asyncio.Lock] = defaultdict(asyncio.Lock)
 
     # ---- public API ------------------------------------------------------------------------------
     async def turn(self, call_id: uuid.UUID | None, text: str, channel: str = "CHAT") -> TurnResult:
         started = time.perf_counter()
-        text = re.sub(r"\s+", " ", text).strip()[:600]
-        async with self.sessionmaker() as session:
+        text = normalise_speech(re.sub(r"\s+", " ", text).strip()[:600])
+        # One message at a time per call: a caller who interrupts must not race the previous turn's state update.
+        async with self._locks[call_id] if call_id else _NO_LOCK, self.sessionmaker() as session:
             call = await session.get(AgentCall, call_id) if call_id else None
             if call is None or call.status != "ACTIVE":
                 call = AgentCall(id=uuid.uuid4(), channel=channel, state={}, transcript=[])
@@ -244,7 +351,7 @@ class MayaAgent:
                 await session.flush()
             turn = Turn(call, text)
             reply, source = await self._think(session, turn)
-            reply = clean_for_speech(reply) or "Sorry, could you say that once more?"
+            reply = shorten(clean_for_speech(reply), call.channel) or "Sorry, could you say that once more?"
             took = int((time.perf_counter() - started) * 1000)
             call.transcript = [
                 *call.transcript,
@@ -308,6 +415,7 @@ class MayaAgent:
         for item in t.call.transcript[-HISTORY_TURNS * 2 :]:
             messages.append({"role": "user" if item["role"] == "customer" else "assistant", "content": item["text"]})
         messages.append({"role": "user", "content": t.text})
+        facts: list[float] = numbers_in(t.text) + numbers_in(json.dumps(t.state.get("shown", [])))
 
         for _ in range(MAX_TOOL_ROUNDS):
             started = time.perf_counter()
@@ -315,7 +423,7 @@ class MayaAgent:
             await self._usage(session, model, usage, started)
             calls = message.get("tool_calls") or []
             if not calls:
-                return message.get("content") or ""
+                return await self._checked(session, t, model, messages, message.get("content") or "", facts)
             messages.append({"role": "assistant", "content": message.get("content") or "", "tool_calls": calls})
             for call in calls:
                 name = call["function"]["name"]
@@ -324,8 +432,37 @@ class MayaAgent:
                 except json.JSONDecodeError:
                     args = {}
                 output = await self._run_tool(session, t, name, args)
+                facts += numbers_in(json.dumps(output))
                 messages.append({"role": "tool", "tool_call_id": call["id"], "content": json.dumps(output)[:3000]})
         return "Let me have our sales team call you back with the details."
+
+    async def _checked(
+        self, session: AsyncSession, t: Turn, model: str, messages: list[dict], reply: str, facts: list[float]
+    ) -> str:
+        """Hallucination guard: every number Maya says must come from a tool result or the caller's own words."""
+        bad = ungrounded_numbers(reply, facts)
+        if not bad:
+            return reply
+        log.warning("maya reply had unverified numbers", extra={"numbers": bad})
+        t.tools.append("number_check")
+        messages = [
+            *messages,
+            {"role": "assistant", "content": reply},
+            {
+                "role": "user",
+                "content": "[check] Your last reply contained numbers that no tool returned: "
+                + ", ".join(f"{n:,.2f}".rstrip("0").rstrip(".") for n in bad)
+                + ". Say it again using only numbers from the tool results, or say you will have the team confirm.",
+            },
+        ]
+        started = time.perf_counter()
+        message, usage = await self.client.chat(messages, None, model=model)
+        await self._usage(session, model, usage, started)
+        again = message.get("content") or ""
+        if not ungrounded_numbers(again, facts):
+            return again
+        await self._gap(session, t, t.text, "unverified_answer")
+        return "I want to be sure about the exact figures, so I'll have our sales team confirm them. May I take your number?"
 
     async def _usage(self, session: AsyncSession, model: str, usage: dict, started: float) -> None:
         session.add(
@@ -361,6 +498,9 @@ class MayaAgent:
         localities = await self._localities(session)
         slugs = {slug for _, slug in localities}
         by_name = {name.lower(): slug for name, slug in localities}
+        for slug, aliases in LOCALITY_ALIASES.items():
+            if slug in slugs:
+                by_name.update({alias: slug for alias in aliases})
         wanted, unknown = [], []
         for raw in args.get("locality") or []:
             key = str(raw).strip().lower()
@@ -449,8 +589,11 @@ class MayaAgent:
         if prop is None or prop.status not in ("ACTIVE", "UNDER_OFFER"):
             return {"answer": None, "note": "That listing is not available."}
         detail = PropertyDetail.model_validate(prop)
-        answer = await self.assistant.ask(session, detail, question)
         t.state["focus"] = str(pid)
+        if GENERIC_RE.search(question) or not tokenize(question):
+            chunks = {c.label: c.text for c in build_chunks(detail)}
+            return {"listing": detail.title, "answer": clean_for_speech(f"{chunks['Overview']} {chunks['Pricing']}")}
+        answer = await self.assistant.ask(session, detail, question)
         if answer.answer.strip().startswith(NO_INFO[:30]):
             await self._gap(session, t, question, "not_in_listing")
             return {"answer": None, "note": "The listing does not say. Offer to ask the sales team."}
@@ -531,7 +674,8 @@ class MayaAgent:
                 session, t, "Of course, I'll pass you to a teammate who will call you back."
             )
 
-        filters = parse_with_rules(text, await self._localities(session))
+        localities = await self._localities(session)
+        filters = parse_with_rules(normalise_places(text, {slug for _, slug in localities}), localities)
         has_search = any(
             (
                 filters.bedrooms,
@@ -606,6 +750,8 @@ class MayaAgent:
             return await self._finish_lead(session, t, lead_in)
         state["awaiting"] = "phone" if state.get("name") else "name"
         ask = "your phone number" if state.get("name") else "your name and phone number"
+        if re.search(r"\d{5,}", t.text) and not state.get("phone"):
+            ask = "that number again with all ten digits"
         return f"{lead_in} May I have {ask}?"
 
     async def _finish_lead(self, session: AsyncSession, t: Turn, lead_in: str = "") -> str:
@@ -615,5 +761,5 @@ class MayaAgent:
         t.state.pop("awaiting", None)
         if saved.get("saved"):
             who = t.state.get("name", "").split(" ")[0]
-            return f"{lead_in} Thank you {who}, our team will call you on {t.state['phone']} shortly.".strip()
+            return f"{lead_in} Thank you {who}, our team will call you on {spoken_digits(t.state['phone'])} shortly.".strip()
         return f"{lead_in} I couldn't save your details just now, but the team will still follow up.".strip()

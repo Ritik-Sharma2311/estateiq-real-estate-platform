@@ -203,15 +203,17 @@ test.describe("no sign-in needed", () => {
     await page.goto("/properties");
     await page.getByTestId("results").getByRole("link").first().click();
     await expect(page.getByTestId("guest-enquiry")).toBeVisible();
-    await page.getByLabel("Your name").fill("Walter Visitor");
-    await page.getByLabel("Phone number").fill("98765 43210");
+    const who = `Walter Visitor ${Date.now()}`;
+    const digits = `9${String(Date.now()).slice(-9)}`;
+    await page.getByLabel("Your name").fill(who);
+    await page.getByLabel("Phone number").fill(digits);
     await page.getByRole("button", { name: "Request a call back" }).click();
     await expect(page.getByTestId("guest-enquiry-done")).toContainText("Walter");
 
     await login(page, "admin@estateiq.demo");
     await page.getByRole("navigation", { name: "Console" }).getByRole("link", { name: "Enquiries" }).click();
-    const row = page.getByTestId("enquiry-admin-row").filter({ hasText: "Walter Visitor" }).first();
-    await expect(row).toContainText("9876543210".slice(0, 5));
+    const row = page.getByTestId("enquiry-admin-row").filter({ hasText: who }).first();
+    await expect(row).toContainText(digits);
     await expect(row.getByTestId("enquiry-source")).toContainText("via web");
   });
 

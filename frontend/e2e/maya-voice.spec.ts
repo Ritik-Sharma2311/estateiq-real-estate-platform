@@ -28,7 +28,7 @@ test.describe("Maya voice call", () => {
     await expect(page.getByTestId("maya-msg-customer").first()).toContainText("3 BHK in Gurugram", { timeout: 30_000 });
     await expect(page.getByTestId("maya-msg-maya").first()).toContainText("I found 2 matches");
     await expect(page.getByTestId("maya-meta").first()).toContainText("2 open flats match");
-    expect(upload!.type).toContain("audio/webm");
+    expect(upload!.type).toContain("audio/wav");
     expect(upload!.bytes).toBeGreaterThan(800);
     await expect(page.getByTestId("maya-state")).toContainText("Listening"); // back to listening for the next sentence
     await page.getByTestId("maya-end").click();

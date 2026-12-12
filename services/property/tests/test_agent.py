@@ -7,6 +7,10 @@ from app.agent import (
     clean_for_speech,
     extract_name,
     extract_phone,
+    normalise_places,
+    normalise_speech,
+    shorten,
+    spoken_digits,
     spoken_price,
 )
 from app.llm import GrokClient
@@ -385,3 +389,116 @@ async def test_speech_recognition_is_hinted_with_place_names(client, app, settin
     seen = use_voice(app, settings)
     await speak_to_maya(client)
     assert "keyterm=Dwarka" in seen["stt"]["url"] and "keyterm=BHK" in seen["stt"]["url"]
+
+
+# ---- speakable replies, spoken place names, interruptions ------------------------------------------------
+
+
+def test_long_replies_are_cut_to_a_few_sentences_but_keep_the_closing_question():
+    long = (
+        " ".join(f"Sentence number {i} says something fairly long about the flat." for i in range(1, 9))
+        + " Which one interests you?"
+    )
+    out = shorten(long, "VOICE")
+    assert out.endswith("Which one interests you?") and out.count(".") <= 2 and len(out) <= 300
+    assert shorten("Short and sweet.", "VOICE") == "Short and sweet."
+    huge = "word " * 200
+    assert len(shorten(huge, "VOICE")) <= 300
+
+
+def test_phone_numbers_are_read_digit_by_digit():
+    assert spoken_digits("+919876543210") == "9 8 7 6 5, 4 3 2 1 0"
+
+
+def test_spoken_variants_of_place_names_are_understood():
+    assert normalise_places("3 bhk in gurgaon", {"gurugram"}) == "3 bhk in gurugram"
+    assert normalise_places("flat in G Noida", {"greater-noida"}) == "flat in greater noida"
+    assert normalise_places("3 bhk in gurgaon", set()) == "3 bhk in gurgaon"  # only when we really have that place
+
+
+async def test_gurgaon_finds_gurugram_listings_by_voice(client, make_property):
+    from tests.conftest import DWARKA  # noqa: F401
+
+    await make_property()  # a Dwarka flat, so "gurgaon" must not match it
+    body = await say(client, "3 bhk in gurgaon")
+    assert body["results"] == []
+
+
+async def test_a_model_that_rambles_is_cut_down_before_it_is_spoken(client, app, settings):
+    rambling = " ".join(f"Here is fact number {i} about the home." for i in range(1, 10)) + " Shall I book a visit?"
+    handler, _ = model_says({"content": rambling})
+    use_model(app, settings, handler)
+    body = await say(client, "tell me everything", channel="VOICE")
+    assert len(body["reply"]) <= 300 and body["reply"].endswith("Shall I book a visit?")
+
+
+async def test_tell_me_about_it_gives_the_overview_instead_of_no_information(client, make_property):
+    await make_property(title="Overview 2 BHK")
+    first = await say(client, "2 bhk in dwarka")
+    body = await say(client, "tell me about the first one", first["call_id"])
+    assert "Overview 2 BHK" in body["reply"] and "isn't in the listing" not in body["reply"]
+
+
+async def test_two_messages_sent_at_once_do_not_lose_each_others_updates(client, app, make_property):
+    import asyncio
+
+    await make_property()
+    first = await say(client, "2 bhk in dwarka")
+    call_id = first["call_id"]
+    await asyncio.gather(say(client, "my name is Ravi Kumar", call_id), say(client, "my phone is 9876543210", call_id))
+    ((turns, name, phone),) = await rows(
+        app, "SELECT jsonb_array_length(transcript), caller_name, caller_phone FROM agent_calls"
+    )
+    assert turns == 6 and name == "Ravi Kumar" and phone == "9876543210"
+
+
+async def test_an_unclear_phone_number_is_asked_for_again(client):
+    body = await say(client, "I want to book a visit, number 12345678")
+    assert "name" in body["reply"] or "digits" in body["reply"]
+
+
+# ---- the number guard ---------------------------------------------------------------------------------------
+
+
+def test_only_numbers_from_tools_or_the_caller_are_accepted():
+    from app.agent import ungrounded_numbers
+
+    facts = [14843.0, 18432.0, 2.5, 3.0]
+    assert ungrounded_numbers("It is 14,843 per sq ft, about 2.5 crore, in 3 BHK.", facts) == []
+    assert ungrounded_numbers("That is 9,843 per sq ft.", facts) == [9843.0]
+    assert ungrounded_numbers("We have 2 options.", facts) == []  # small counts are fine
+    assert ungrounded_numbers("About 2.50 crore", facts) == []
+
+
+async def test_a_reply_with_an_invented_number_is_corrected_once(client, app, settings, make_property):
+    await make_property(price=5_000_000, title="Checked 2 BHK")
+    handler, seen = model_says(
+        {"content": "", "tool_calls": [tool_call("search_flats", {"bedrooms": [2]})]},
+        {"content": "Checked 2 BHK costs 7,777,000 rupees."},  # invented
+        {"content": "Checked 2 BHK is 50 lakh."},  # corrected
+    )
+    use_model(app, settings, handler)
+    body = await say(client, "2 bhk in dwarka")
+    assert body["reply"] == "Checked 2 BHK is 50 lakh."
+    assert "number_check" in body["tools"] and "7,777,000" in seen[2]["messages"][-1]["content"]
+
+
+async def test_a_reply_that_keeps_inventing_numbers_is_replaced_and_logged(client, app, settings, make_property):
+    await make_property()
+    handler, _ = model_says(
+        {"content": "", "tool_calls": [tool_call("search_flats", {"bedrooms": [2]})]},
+        {"content": "It costs 1,234,567 rupees."},
+        {"content": "Still 7,654,321 rupees."},
+    )
+    use_model(app, settings, handler)
+    body = await say(client, "2 bhk in dwarka")
+    assert "sales team confirm" in body["reply"]
+    assert (await rows(app, "SELECT reason FROM knowledge_gaps")) == [("unverified_answer",)]
+
+
+def test_misheard_and_spelled_out_numbers_are_repaired():
+    assert normalise_speech("three BHK under three Core") == "3 BHK under 3 crore"
+    assert normalise_speech("two point five crore") == "2.5 crore"
+    assert normalise_speech("under forty thousand rupees") == "under 40 thousand rupees"
+    assert normalise_speech("I want 3 core") == "I want 3 crore"
+    assert normalise_speech("a corehouse in Noida") == "a corehouse in Noida"

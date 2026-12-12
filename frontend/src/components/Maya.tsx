@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Bot, Mic, PhoneOff, Send, UserRound, X } from "lucide-react";
+import { Bot, Mic, MicOff, PhoneOff, Send, Square, UserRound, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import type { MayaChannels, MayaListing } from "@/types";
 
 const SUGGESTIONS = ["3 BHK apartment in Gurugram under 2 crore", "2 BHK for rent in Noida", "Villa with a pool", "Talk to a human"];
-const STATE_LABEL: Record<CallState, string> = { off: "", listening: "Listening… speak now", thinking: "Thinking…", speaking: "Maya is speaking" };
+const STATE_LABEL: Record<CallState, string> = { off: "", listening: "Listening… speak now", thinking: "Thinking…", speaking: "Maya is speaking (talk to interrupt)" };
 
 function ListingChip({ l }: { l: MayaListing }) {
   return (
@@ -88,7 +88,11 @@ export function Maya() {
 
           <div className="space-y-2 border-t p-3">
             {calling ? (
-              <Button variant="destructive" className="w-full" onClick={maya.endCall} data-testid="maya-end"><PhoneOff /> End call</Button>
+              <div className="flex gap-2">
+                <Button variant="destructive" className="flex-1" onClick={maya.endCall} data-testid="maya-end"><PhoneOff /> End call</Button>
+                <Button variant="outline" aria-pressed={maya.muted} onClick={maya.toggleMute} data-testid="maya-mute">{maya.muted ? <MicOff /> : <Mic />} {maya.muted ? "Unmute" : "Mute"}</Button>
+                {maya.callState === "speaking" && <Button variant="outline" onClick={maya.stopSpeaking} data-testid="maya-stop"><Square /> Stop</Button>}
+              </div>
             ) : (
               <Button className="w-full" onClick={() => void maya.startCall()} data-testid="maya-call"><Mic /> Connect a call</Button>
             )}

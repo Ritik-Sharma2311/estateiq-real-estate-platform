@@ -10,7 +10,7 @@ class Settings(ServiceSettings):
     user_url: str = "http://localhost:8002"
     enquiry_url: str = "http://localhost:8003"
     notification_url: str = "http://localhost:8004"
-    upstream_timeout_seconds: float = 10.0
+    upstream_timeout_seconds: float = 25.0  # a spoken turn is speech-to-text + model + text-to-speech
     rate_limit_per_minute: int = 300
     trust_forwarded_for: bool = True
     max_body_bytes: int = 1_000_000
