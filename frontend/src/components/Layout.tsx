@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/stores/auth";
 import { useCompare } from "@/stores/compare";
+import { useServerStatus } from "@/stores/server";
 
 function Logo({ light = false }: { light?: boolean }) {
   return (
@@ -178,6 +179,17 @@ function CompareTray() {
   );
 }
 
+function WakingBanner() {
+  const waking = useServerStatus((s) => s.waking);
+  if (!waking) return null;
+  return (
+    <div role="status" data-testid="waking-banner" className="fixed inset-x-0 top-0 z-[60] flex items-center justify-center gap-3 bg-gold px-4 py-2 text-center text-sm font-medium text-amber-950 shadow-md">
+      <span className="size-2.5 shrink-0 animate-ping rounded-full bg-amber-900" aria-hidden="true" />
+      Waking up the demo server (free hosting sleeps when idle) — your results will appear automatically, usually within a minute.
+    </div>
+  );
+}
+
 export function Layout() {
   const { pathname } = useLocation();
   useEffect(() => {
@@ -186,6 +198,7 @@ export function Layout() {
   return (
     <div className="flex min-h-screen flex-col">
       <a href="#main" className="skip-link">Skip to content</a>
+      <WakingBanner />
       <Header />
       <main id="main" className="flex-1">
         <Outlet />

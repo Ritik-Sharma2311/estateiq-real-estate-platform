@@ -1,4 +1,5 @@
 import { useAuth } from "@/stores/auth";
+import { useServerStatus } from "@/stores/server";
 import type { TokenResponse } from "@/types";
 
 export class ApiError extends Error {
@@ -82,8 +83,10 @@ export async function api<T>(path: string, opts: Options = {}, retried = false):
     });
   } catch (err) {
     if ((err as Error).name === "AbortError") throw err;
+    useServerStatus.getState().set(true);
     throw new ApiError(0, "network_error", "Unable to reach the server. Check your connection and try again.");
   }
+  useServerStatus.getState().set([502, 503, 504].includes(res.status));
 
   if (res.status === 401 && auth && !retried && useAuth.getState().refreshToken) {
     if (await refreshSession()) return api<T>(path, opts, true);

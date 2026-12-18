@@ -1,8 +1,8 @@
-# Pings the free-tier deployment every 10 minutes so it does not go to sleep. Safe to delete.
+# Pings the free-tier deployment every 5 minutes (GitHub schedules are best-effort; pair with an external monitor) so it does not go to sleep. Safe to delete.
 name: keepalive
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 permissions: {}
 jobs:
@@ -10,4 +10,4 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - run: curl -fsS --max-time 90 --retry 3 --retry-delay 10 https://estateiq-8ivf.onrender.com/health/ready
+      - run: curl -fsS --max-time 90 --retry 3 --retry-delay 10 https://estateiq-8ivf.onrender.com/health/live

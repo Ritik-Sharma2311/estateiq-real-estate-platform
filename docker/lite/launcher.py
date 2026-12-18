@@ -17,6 +17,7 @@ Environment:
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -100,6 +101,31 @@ def already_seeded() -> bool:
         with psycopg.connect(sync_dsn(service_db_url("property")), connect_timeout=30) as conn:
             return bool(conn.execute("SELECT EXISTS (SELECT 1 FROM properties)").fetchone()[0])
     except psycopg.Error:
+        return False
+
+
+def schema_is_current(svc: str) -> bool:
+    """True when the service database is already at the newest Alembic revision (a warm restart).
+
+    Skipping `alembic upgrade` then saves a whole Python process per service, which is the slowest
+    part of waking the free tier from sleep."""
+    try:
+        # Read the revision graph from the migration files without importing them (they import the service's `app`).
+        revs: dict[str, str | None] = {}
+        for f in (ROOT / "services" / svc / "alembic" / "versions").glob("*.py"):
+            text = f.read_text()
+            rev = re.search(r'^revision\s*=\s*"([^"]+)"', text, re.M)
+            down = re.search(r'^down_revision\s*=\s*(?:"([^"]+)"|None)', text, re.M)
+            if rev:
+                revs[rev.group(1)] = down.group(1) if down else None
+        heads = set(revs) - {d for d in revs.values() if d}
+        if len(heads) != 1:
+            return False
+        head = heads.pop()
+        with psycopg.connect(sync_dsn(service_db_url(svc)), connect_timeout=30) as conn:
+            row = conn.execute("SELECT version_num FROM alembic_version").fetchone()
+        return bool(row) and row[0] == head
+    except Exception:  # noqa: BLE001 - anything unexpected means "do the full setup"
         return False
 
 
@@ -229,24 +255,42 @@ def main() -> None:
     # The gateway needs no database, so it can take traffic (and pass the platform's port check) right away.
     fork_python("gateway", lambda: run_api("gateway", port, "0.0.0.0"))  # noqa: S104
 
-    ensure_databases()
-    for svc in SERVICES:
-        if not run_step(svc, "alembic", "upgrade", "head"):
-            sys.exit(f"migrations failed for {svc}")
+    # Warm restart: databases and schema already exist, so go straight to serving.
+    stale = [svc for svc in SERVICES if not schema_is_current(svc)]
+    if stale:
+        log(f"schema out of date for: {', '.join(stale)}")
+        ensure_databases()
+        # Migrations of different services are independent, so run them side by side.
+        procs = {
+            svc: subprocess.Popen(
+                [sys.executable, "-m", "alembic", "upgrade", "head"],
+                cwd=ROOT / "services" / svc,
+                env={**os.environ, "DATABASE_URL": service_db_url(svc)},
+            )
+            for svc in stale
+        }
+        for svc, proc in procs.items():
+            if proc.wait() != 0:
+                sys.exit(f"migrations failed for {svc}")
     for svc, svc_port in SERVICES.items():
         fork_python(svc, lambda s=svc, p=svc_port: run_api(s, p, "127.0.0.1", with_worker=True))
+    log("ready")
 
     if os.environ.get("SEED_DEMO_DATA", "1") == "1":
-        # The property seed is idempotent and also refreshes demo photos on an existing database.
-        for svc in SEEDED if not already_seeded() else ["property"]:
-            log(f"seeding {svc}")
-            if not run_step(svc, "app.seed"):
-                log(f"seed for {svc} failed (continuing)")
-    log("ready")
+        # Seeding runs in its own process AFTER the services are serving, so visitors never wait for it.
+        def seed_all() -> None:
+            for svc in SEEDED if not already_seeded() else ["property"]:
+                log(f"seeding {svc}")
+                if not run_step(svc, "app.seed"):
+                    log(f"seed for {svc} failed (continuing)")
+
+        fork_python("seeder", seed_all)
 
     while children:
         pid, status = os.wait()
         name = children.pop(pid, "?")
+        if name == "seeder":
+            continue  # finishing the background seed is normal
         log(f"{name} exited with status {status}; shutting down so the platform restarts the container")
         shutdown()
 
