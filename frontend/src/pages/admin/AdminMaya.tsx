@@ -67,7 +67,7 @@ function CallsTable({ queue, onOpen }: { queue: boolean; onOpen: (id: string) =>
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
   if (!data?.length) return <EmptyState title={queue ? "Nobody is waiting for a person" : "No calls yet"} description={queue ? "When Maya hands a customer over, they appear here." : "Open the assistant on the site and say hello."} />;
   return (
-    <div className="overflow-x-auto rounded-xl border bg-card shadow-card">
+    <div className="relative overflow-x-auto rounded-xl border bg-card shadow-card">
       <table className="w-full min-w-[720px] text-sm"><caption className="sr-only">Calls</caption>
         <thead className="bg-secondary/60 text-left text-xs uppercase text-muted-foreground"><tr><th className="p-3">Caller</th><th className="p-3">Channel</th><th className="p-3">Last message</th><th className="p-3">Started</th><th className="p-3">Outcome</th><th className="p-3"><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>

@@ -43,7 +43,7 @@ function AccountMenu({ light = false }: { light?: boolean }) {
 
   if (!user) {
     return (
-      <div className="flex items-center gap-2">
+      <div className="hidden items-center gap-2 sm:flex">
         <Button variant="ghost" asChild className={light ? "text-white hover:bg-white/15 hover:text-white" : undefined}><Link to="/login">Sign in</Link></Button>
         <Button asChild><Link to="/register">Get started</Link></Button>
       </div>
@@ -91,6 +91,7 @@ function Header() {
   const mobile = openOn === location.pathname;
   const setMobile = (open: boolean) => setMobileOn(open ? location.pathname : null);
   const compareCount = useCompare((s) => s.ids.length);
+  const user = useAuth((s) => s.user);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 24);
@@ -124,7 +125,17 @@ function Header() {
           </Button>
         </div>
       </div>
-      {mobile && <nav aria-label="Mobile" className="container flex flex-col gap-1 border-t py-3 lg:hidden">{links}</nav>}
+      {mobile && (
+        <nav aria-label="Mobile" className="container flex flex-col gap-1 border-t py-3 lg:hidden">
+          {links}
+          {!user && (
+            <div className="mt-2 grid grid-cols-2 gap-2 border-t pt-3 sm:hidden">
+              <Button variant="outline" asChild><Link to="/login">Sign in</Link></Button>
+              <Button asChild><Link to="/register">Get started</Link></Button>
+            </div>
+          )}
+        </nav>
+      )}
     </header>
   );
 }

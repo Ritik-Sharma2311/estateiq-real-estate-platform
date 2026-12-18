@@ -14,8 +14,8 @@ export function AdminLayout() {
     ...(user.role === "ADMIN" ? [{ to: "/admin/users", label: "Users", icon: Users }] : []),
   ];
   return (
-    <div className="container grid gap-8 py-8 lg:grid-cols-[220px_1fr]">
-      <aside>
+    <div className="container grid grid-cols-[minmax(0,1fr)] gap-6 py-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8 lg:py-8">
+      <aside className="min-w-0">
         <p className="mb-1 hidden text-lg font-semibold lg:block">{user.role === "ADMIN" ? "Admin console" : "Agent console"}</p>
         <p className="mb-4 hidden text-xs text-muted-foreground lg:block">{user.email}</p>
         <nav aria-label="Console" className="flex gap-1 overflow-x-auto lg:flex-col">

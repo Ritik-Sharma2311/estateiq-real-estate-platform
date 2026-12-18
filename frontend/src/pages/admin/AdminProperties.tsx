@@ -153,7 +153,7 @@ export default function AdminProperties() {
         <Select aria-label="Filter by status" className="w-44" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}><option value="">All statuses</option>{STATUSES.map((s) => <option key={s} value={s}>{titleCase(s)}</option>)}</Select>
       </div>
       {isLoading ? <ListSkeleton rows={6} /> : error ? <ErrorState error={error} onRetry={() => refetch()} /> : !data?.items.length ? <EmptyState title="No listings found" description="Create your first listing or adjust the filters." action={<Button onClick={() => setEditing(null)}>New listing</Button>} /> : (
-        <div className="overflow-x-auto rounded-xl border bg-card shadow-card">
+        <div className="relative overflow-x-auto rounded-xl border bg-card shadow-card">
           <table className="w-full min-w-[720px] text-sm">
             <caption className="sr-only">Property listings</caption>
             <thead className="bg-secondary/60 text-left text-xs uppercase text-muted-foreground"><tr><th scope="col" className="p-3">Listing</th><th scope="col" className="p-3">Type</th><th scope="col" className="p-3">Price</th><th scope="col" className="p-3">Status</th><th scope="col" className="p-3 text-right">Actions</th></tr></thead>

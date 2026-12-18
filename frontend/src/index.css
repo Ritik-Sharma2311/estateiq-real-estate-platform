@@ -27,7 +27,8 @@
     --radius: 0.875rem;
   }
   * { @apply border-border; }
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: smooth; overflow-x: clip; }
+  body { overflow-x: clip; }
   body { @apply bg-background font-sans text-foreground antialiased; }
   h1, h2, h3 { @apply font-semibold tracking-tight; }
   h1, h2 { @apply font-display; }

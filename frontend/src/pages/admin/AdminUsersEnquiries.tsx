@@ -73,7 +73,7 @@ export function AdminUsers() {
         <Select aria-label="Filter by role" className="w-40" value={role} onChange={(e) => { setRole(e.target.value); setPage(1); }}><option value="">All roles</option><option value="CONSUMER">Consumers</option><option value="AGENT">Agents</option><option value="ADMIN">Admins</option></Select>
       </div>
       {isLoading ? <ListSkeleton rows={6} /> : error ? <ErrorState error={error} onRetry={() => refetch()} /> : !data?.items.length ? <EmptyState title="No users match" /> : (
-        <div className="overflow-x-auto rounded-xl border bg-card shadow-card">
+        <div className="relative overflow-x-auto rounded-xl border bg-card shadow-card">
           <table className="w-full min-w-[680px] text-sm"><caption className="sr-only">User accounts</caption>
             <thead className="bg-secondary/60 text-left text-xs uppercase text-muted-foreground"><tr><th scope="col" className="p-3">User</th><th scope="col" className="p-3">Role</th><th scope="col" className="p-3">Joined</th><th scope="col" className="p-3">Status</th><th scope="col" className="p-3 text-right">Actions</th></tr></thead>
             <tbody>{data.items.map((u) => (
@@ -116,7 +116,7 @@ export function AdminEnquiries() {
         <Select aria-label="Filter by type" className="w-44" value={kind} onChange={(e) => { setKind(e.target.value); setPage(1); }}><option value="">All types</option><option value="PROPERTY">Property enquiries</option><option value="GENERAL">Contact form</option></Select>
       </div>
       {isLoading ? <ListSkeleton rows={6} /> : error ? <ErrorState error={error} onRetry={() => refetch()} /> : !data?.items.length ? <EmptyState title="No enquiries found" description="New enquiries will appear here as consumers get in touch." /> : (
-        <div className="overflow-x-auto rounded-xl border bg-card shadow-card">
+        <div className="relative overflow-x-auto rounded-xl border bg-card shadow-card">
           <table className="w-full min-w-[760px] text-sm"><caption className="sr-only">Enquiries</caption>
             <thead className="bg-secondary/60 text-left text-xs uppercase text-muted-foreground"><tr><th scope="col" className="p-3">From</th><th scope="col" className="p-3">About</th><th scope="col" className="p-3">Received</th><th scope="col" className="p-3">Status</th><th scope="col" className="p-3">Update</th><th scope="col" className="p-3"><span className="sr-only">AI assist</span></th></tr></thead>
             <tbody>{data.items.map((e) => (
