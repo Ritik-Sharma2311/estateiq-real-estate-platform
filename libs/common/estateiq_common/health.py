@@ -9,14 +9,16 @@ Check = Callable[[], Awaitable[bool]]
 def build_health_router(
     service: str, required: dict[str, Check], optional: dict[str, Check] | None = None
 ) -> APIRouter:
-    """`required` dependencies gate readiness; `optional` ones are reported but never fail it."""
+    """Uptime monitors (e.g. UptimeRobot) probe with HEAD, so the health routes accept GET and HEAD.
+
+    `required` dependencies gate readiness; `optional` ones are reported but never fail it."""
     router = APIRouter(tags=["ops"])
 
-    @router.get("/health/live")
+    @router.api_route("/health/live", methods=["GET", "HEAD"])
     async def live():
         return {"status": "alive", "service": service}
 
-    @router.get("/health/ready")
+    @router.api_route("/health/ready", methods=["GET", "HEAD"])
     async def ready(response: Response):
         results: dict[str, str] = {}
         ok = True
@@ -36,7 +38,7 @@ def build_health_router(
             response.status_code = 503
         return {"status": "ready" if ok else "unavailable", "service": service, "checks": results}
 
-    @router.get("/health")
+    @router.api_route("/health", methods=["GET", "HEAD"])
     async def health():
         return {"status": "ok", "service": service}
 

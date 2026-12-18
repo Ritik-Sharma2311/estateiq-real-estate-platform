@@ -185,3 +185,9 @@ async def test_repeated_query_parameters_reach_the_service_intact(make_client, u
     assert query.get_list("bedrooms") == ["2", "3"]
     assert query.get_list("locality") == ["noida", "dwarka"]
     assert query.get("q") == "a b"
+
+
+async def test_health_endpoints_answer_head_requests_for_uptime_monitors(make_client):
+    client = await make_client()
+    for path in ("/health/live", "/health/ready", "/health"):
+        assert (await client.head(path)).status_code == 200, path
